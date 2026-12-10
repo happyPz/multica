@@ -96,6 +96,8 @@ import { isDesktopShell } from "../platform/local-directory";
 import { useIsIosStandalonePwa } from "../platform/standalone";
 import { useImmersiveMode } from "../platform/use-immersive-mode";
 import { ReadonlyContent } from "./readonly-content";
+import { PdfPreviewFrame } from "./pdf-preview-frame";
+import { DocumentSheet } from "./document-sheet";
 import {
   canOpenPreview,
   extensionToLanguage,
@@ -1748,11 +1750,7 @@ function PreviewContent({
     case "pdf":
       return (
         <div className="h-full pb-4">
-          <iframe
-            src={streamUrl}
-            className="h-full w-full rounded-lg bg-background"
-            title={state.filename}
-          />
+          <PdfPreviewFrame url={streamUrl} name={state.filename} />
         </div>
       );
     case "video":
@@ -1872,33 +1870,6 @@ function PreviewContent({
         />
       );
   }
-}
-
-// A read-not-looked-at document: a centered sheet in the app's theme that
-// scrolls with the stage. Prose keeps a reading measure; code gets the room
-// long lines need. The scroll container spans the whole stage, so the wheel
-// works anywhere and its empty sides still count as backdrop.
-function DocumentSheet({
-  width,
-  onBackdropClick,
-  children,
-}: {
-  width: "prose" | "code";
-  onBackdropClick: (e: React.MouseEvent) => void;
-  children: ReactNode;
-}) {
-  return (
-    <div className="h-full overflow-y-auto" onClick={onBackdropClick}>
-      <div
-        className={cn(
-          "mx-auto min-h-full w-full rounded-t-lg bg-background text-foreground",
-          width === "prose" ? "max-w-3xl" : "max-w-5xl",
-        )}
-      >
-        {children}
-      </div>
-    </div>
-  );
 }
 
 // Text-backed preview — fetches body once, then hands to the render prop

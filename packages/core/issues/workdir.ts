@@ -18,6 +18,11 @@ export interface WorkdirCopyTarget {
   source: "durable_project_directory" | "task_workdir";
 }
 
+export function resolveWorkdirTask<T extends WorkdirTask>(tasks: readonly T[] | undefined): T | undefined {
+  return tasks?.filter((task) => Boolean(task.work_dir?.trim()) || (terminalStatuses.has(task.status) && Boolean(task.durable_work_dir?.trim())))
+    .reduce<T | undefined>((latest, task) => !latest || task.created_at > latest.created_at ? task : latest, undefined);
+}
+
 const terminalStatuses = new Set(["completed", "failed", "cancelled"]);
 
 /**
@@ -31,19 +36,7 @@ const terminalStatuses = new Set(["completed", "failed", "cancelled"]);
 export function resolveWorkdirCopyTarget(
   tasks: readonly WorkdirTask[] | undefined,
 ): WorkdirCopyTarget | undefined {
-  const latestTask = tasks
-    ?.filter((task) => {
-      if (task.work_dir?.trim()) return true;
-      return (
-        terminalStatuses.has(task.status) &&
-        Boolean(task.durable_work_dir?.trim())
-      );
-    })
-    .reduce<WorkdirTask | undefined>(
-      (latest, task) =>
-        !latest || task.created_at > latest.created_at ? task : latest,
-      undefined,
-    );
+  const latestTask = resolveWorkdirTask(tasks);
 
   if (!latestTask) return undefined;
 

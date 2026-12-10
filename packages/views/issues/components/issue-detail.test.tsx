@@ -19,13 +19,14 @@ import enAgents from "../../locales/en/agents.json";
 import enCommon from "../../locales/en/common.json";
 import enInbox from "../../locales/en/inbox.json";
 import enIssues from "../../locales/en/issues.json";
+import enHappypz from "../../locales/en/happypz.json";
 import { useIssueSidebarSectionsStore } from "@multica/core/issues/stores/issue-sidebar-sections-store";
 import { useSubIssuesCollapseStore } from "@multica/core/issues/stores/sub-issues-collapse-store";
 import { configureShortcutPlatform } from "@multica/core/shortcuts";
 import { useAppearanceStore } from "@multica/core/appearance";
 import { useInboxSelectionStore } from "@multica/core/inbox/selection-store";
 
-const TEST_RESOURCES = { en: { agents: enAgents, common: enCommon, inbox: enInbox, issues: enIssues } };
+const TEST_RESOURCES = { en: { agents: enAgents, common: enCommon, inbox: enInbox, issues: enIssues, happypz: enHappypz } };
 
 const mockViewport = vi.hoisted(() => ({ isMobile: false }));
 const mockLocalDirectoryHint = vi.hoisted(() => vi.fn());
@@ -856,6 +857,38 @@ function threadRow(el: Element): Element {
   return el.closest("[data-thread-row]") ?? el;
 }
 describe("IssueDetail (shared)", () => {
+  it("keeps desktop files and properties in one independently switchable side pane", async () => {
+    vi.stubGlobal("desktopAPI", { pickDirectory: vi.fn() });
+    try {
+      renderIssueDetail();
+      expect(await screen.findByRole("heading", { name: "Files" })).toBeVisible();
+      expect(screen.getAllByTestId("panel-group")).toHaveLength(1);
+      fireEvent.click(screen.getByRole("button", { name: "Toggle right sidebar" }));
+      expect(await screen.findByText("Properties")).toBeVisible();
+      expect(screen.queryByRole("heading", { name: "Files" })).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Files" }));
+      expect(await screen.findByRole("heading", { name: "Files" })).toBeVisible();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+  it("opens task files in the main content without replacing the file tree", async () => {
+    const task: AgentTask = { id: "task-files", agent_id: "agent-1", runtime_id: "rt-1", issue_id: "issue-1", kind: "direct", status: "completed", priority: 0, created_at: "2026-01-16T00:00:00Z", started_at: null, dispatched_at: null, completed_at: "2026-01-16T00:01:00Z", result: null, error: null, work_dir: "/demo/workdir" };
+    mockApiObj.listTasksByIssue.mockResolvedValue([task]);
+    const readTaskFile = vi.fn(async () => ({ ok: true, text: "# Previewed file content" }));
+    vi.stubGlobal("desktopAPI", { pickDirectory: vi.fn(), openTaskFiles: vi.fn(async () => ({ ok: true, session: "session", name: "workdir", paths: ["README.md"], truncated: false })), readTaskFile });
+    try {
+      const { container } = renderIssueDetail();
+      fireEvent.click(await screen.findByRole("button", { name: "README.md" }));
+      const viewer = await screen.findByTestId("workdir-file-viewer");
+      expect(await within(viewer).findByText("Previewed file content")).toBeVisible();
+      expect(container.querySelector('[data-tab-scroll-root]')).toHaveAttribute("inert");
+      expect(screen.getByRole("button", { name: "README.md" })).toBeVisible();
+      fireEvent.click(within(viewer).getByRole("button", { name: "Back to task" }));
+      expect(screen.queryByTestId("workdir-file-viewer")).toBeNull();
+      expect(container.querySelector('[data-tab-scroll-root]')).not.toHaveAttribute("inert");
+    } finally { vi.unstubAllGlobals(); }
+  });
   beforeEach(() => {
     vi.clearAllMocks();
     contentEditorMounts.count = 0;

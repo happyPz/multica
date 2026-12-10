@@ -1,4 +1,5 @@
 import ReactDOM from "react-dom/client";
+import { registerDesktopExtensions } from "./extensions/happypz";
 import { installUserTimingCap } from "@multica/core/diagnostics";
 import { registerEE } from "@multica/ee";
 import App from "./App";
@@ -34,6 +35,9 @@ import "@fontsource-variable/geist-mono";
 // face once something renders with it.
 import "@fontsource-variable/jetbrains-mono";
 import "./globals.css";
+
+const disposeDesktopExtensions = registerDesktopExtensions();
+import.meta.hot?.dispose(disposeDesktopExtensions);
 
 // react-grab: dev-only element inspector. Hold ⌘C (Mac) / Ctrl+C and click any
 // element to copy its source path + line + component stack for pasting to an AI.

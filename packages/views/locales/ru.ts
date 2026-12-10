@@ -1,4 +1,5 @@
 import type { LocaleResources } from "@multica/core/i18n";
+import happypz from "./ru/happypz.json";
 import ruDocs from "./ru/docs.json";
 import ruCommon from "./ru/common.json";
 import ruAuth from "./ru/auth.json";
@@ -27,6 +28,7 @@ import ruSquads from "./ru/squads.json";
 import ruBilling from "./ru/billing.json";
 
 const resources: LocaleResources = {
+  happypz,
   docs: ruDocs,
   common: ruCommon,
   auth: ruAuth,

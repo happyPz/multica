@@ -16,12 +16,14 @@ import { electronApp, optimizer, is } from "@electron-toolkit/utils";
 import fixPath from "fix-path";
 import { createElectronBusyInstallPrompt, setupAutoUpdater } from "./updater";
 import { getEffectiveDialogLocale, setAppDialogLocale } from "./dialog-locale";
+import { DESKTOP_APP_ID, DESKTOP_USER_DATA_NAME } from "../shared/extensions/happypz/release-channel";
 import {
   prepareDaemonForUpdateInstall,
   resumeDaemonAfterAbortedUpdateInstall,
   setupDaemonManager,
 } from "./daemon-manager";
 import { setupLocalDirectory } from "./local-directory";
+import { registerDesktopExtensions, installExtensionWindowGuards } from "./extensions/happypz/registry";
 import { setupThemeFolder } from "./theme-folder";
 import { setupVoiceInput } from "./voice";
 import { configureLinuxFileDialogs } from "./linux-file-dialog";
@@ -680,6 +682,7 @@ function createMainWindow(saved: WindowState = {}): BrowserWindow {
     window.show();
   });
 
+  installExtensionWindowGuards(window);
   installLocaleRefresh(window);
 
   installDownloadSaveDialogHandler(window);
@@ -803,6 +806,7 @@ function createIssueWindow(context: IssueWindowContext): void {
   });
 
   window.on("ready-to-show", () => window.show());
+  installExtensionWindowGuards(window);
   installLocaleRefresh(window);
   installDownloadSaveDialogHandler(window);
 
@@ -881,6 +885,7 @@ if (is.dev) {
   // (declared in electron-builder.yml) survive a regression in
   // productName / the build pipeline. Must run before requestSingleInstanceLock().
   app.setName("Multica");
+  app.setPath("userData", join(app.getPath("appData"), DESKTOP_USER_DATA_NAME));
 }
 
 // --- Protocol registration -----------------------------------------------
@@ -957,7 +962,7 @@ if (!gotTheLock) {
     });
 
     electronApp.setAppUserModelId(
-      is.dev ? "ai.multica.desktop.dev" : "ai.multica.desktop",
+      is.dev ? `${DESKTOP_APP_ID}.dev` : DESKTOP_APP_ID,
     );
 
     // macOS: replace the default Electron dock icon with the bundled logo
@@ -1625,6 +1630,13 @@ if (!gotTheLock) {
     });
 
     setupLocalDirectory(() => mainWindows.mostRecent());
+    registerDesktopExtensions({
+      runtime: runtimeConfigResult,
+      isAuthorized: (window, userId, settings) =>
+        (mainWindows.has(window) || (!settings && issueWindows.has(window))) && authSessionCoordinator.isCurrentUser(window, userId),
+      getSessionGeneration: () => authSessionGeneration,
+      locale: () => getEffectiveDialogLocale(() => app.getLocale()),
+    });
     setupThemeFolder();
     setupVoiceInput();
 

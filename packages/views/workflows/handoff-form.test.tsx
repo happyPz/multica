@@ -8,7 +8,7 @@ import { agentListOptions, memberListOptions, squadListOptions } from "@multica/
 import { projectListOptions } from "@multica/core/projects/queries";
 import type { IssueWorkflow, IssueWorkflowStep } from "@multica/core/types";
 import { renderWithI18n } from "../test/i18n";
-import { HandoffFields, WorkflowHandoffForm } from "./handoff-form";
+import { HandoffFields, WorkflowHandoffForm, savedHandoff } from "./handoff-form";
 
 const { mutateAsync } = vi.hoisted(() => ({ mutateAsync: vi.fn() }));
 
@@ -31,7 +31,7 @@ const WORKFLOW = {
   })),
 };
 
-function renderFields(step: IssueWorkflowStep, onPatch = vi.fn()) {
+function renderFields(step: IssueWorkflowStep, onPatch = vi.fn(), flow = WORKFLOW as Pick<IssueWorkflow, "steps">) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   qc.setQueryData(agentListOptions("ws-1").queryKey, [{ id: "agent-1", name: "Builder", archived_at: null }] as never);
   qc.setQueryData(memberListOptions("ws-1").queryKey, [{ user_id: "user-1", name: "Ada" }] as never);
@@ -41,7 +41,7 @@ function renderFields(step: IssueWorkflowStep, onPatch = vi.fn()) {
   ] as never);
   renderWithI18n(
     <QueryClientProvider client={qc}>
-      <HandoffFields step={step} workflow={WORKFLOW} canEdit onPatch={onPatch} />
+      <HandoffFields step={step} workflow={flow} canEdit onPatch={onPatch} />
     </QueryClientProvider>,
   );
   return onPatch;
@@ -50,6 +50,14 @@ function renderFields(step: IssueWorkflowStep, onPatch = vi.fn()) {
 afterEach(cleanup);
 
 describe("HandoffFields", () => {
+  it("shows the automatic return for a human review without saving a route", () => {
+    const step: IssueWorkflowStep = { status_key: "in_review", handler: { type: "member", id: "user-1" }, instructions: "" };
+    const flow = { steps: WORKFLOW.steps.map((s) => s.status_key === "in_progress" ? { ...s, handler: { type: "agent" as const, id: "agent-1" } } : s) };
+    renderFields(step, vi.fn(), flow);
+    expect(screen.getByRole("combobox", { name: "If rejected, send back to" })).toHaveTextContent(/Automatic return/i);
+    expect(savedHandoff({ ...step, next_status_key: "done", back_status_key: "in_progress" })).toMatchObject({ next_status_key: "done", back_status_key: "in_progress" });
+  });
+
   it("keeps squads within the agent handoff option", () => {
     const onPatch = renderFields({ status_key: "in_progress", handler: { type: "none" }, instructions: "" });
 

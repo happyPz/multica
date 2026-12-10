@@ -195,3 +195,19 @@ Todos os demais motivos de falha (autenticação, cota, configuração, modelo e
 - [Daemon e runtimes](/daemon-runtimes) — em qual computador uma execução acontece.
 - [Atribuir tarefas a agentes](/assigning-issues) — dispare uma execução a partir de uma tarefa.
 - [Mencionar agentes](/mentioning-agents) — adicione requisitos em comentários ou traga outros agentes.
+
+## Arquivos do diretório de trabalho
+
+No Desktop, o painel redimensionável **Arquivos** fica ao lado do conteúdo da issue. Ele carrega automaticamente o diretório local verificado da execução mais recente. Atualize a lista de até 3.000 itens e visualize texto UTF-8 de até 256 KB e imagens de até 8 MB. Diretórios remotos ou indisponíveis não podem ser consultados.
+
+O botão de pasta no cabeçalho abre ou fecha os arquivos. O botão de barra lateral existente alterna para as propriedades na mesma área redimensionável.
+
+Pesquise por nome ou caminho, expanda ou recolha todas as pastas, mostre itens no gerenciador de arquivos e copie caminhos completos ou relativos. A barra de ferramentas ou o menu de contexto permitem criar arquivos e pastas, renomear itens ou mover para a lixeira após confirmação. Arquivos existentes não são sobrescritos.
+
+Clique em um arquivo para abrir a prévia na área principal da issue. A árvore permanece visível à direita. Use **Voltar à tarefa** para retornar à posição de leitura anterior.
+
+Markdown e MDX são formatados como documentos, HTML como página estática, CSV e TSV como tabelas ordenáveis, e JSON, JSON Lines e YAML como árvores expansíveis. Alterne entre **Prévia** e **Código-fonte**. Arquivos de código têm realce de sintaxe e números de linha. Scripts, recursos externos e navegação HTML ficam desativados; Markdown exibe apenas imagens raster incorporadas.
+
+PDF, Word (.docx) e Excel (.xlsx) de até 20 MB também abrem localmente. PDF usa o visualizador nativo; Word mostra texto, formatação básica, tabelas e imagens incorporadas; Excel exibe valores salvos, várias planilhas e linhas paginadas (até 5.000 linhas e 100 colunas por planilha). As prévias do Office são somente leitura, sem macros nem recálculo de fórmulas, e não reproduzem exatamente o layout do Office. Os formatos antigos .doc e .xls não são compatíveis.
+
+Arquivos de texto UTF-8 de até 256 KB podem ser modificados diretamente com **Editar**. O editor oferece realce de sintaxe, números de linha, desfazer/refazer, localizar/substituir e Ctrl+S (Cmd+S no macOS). Arquivos formatados também oferecem **Dividir** para prévia ao vivo. Rascunhos não salvos permanecem na memória ao navegar e exigem confirmação para descartar ou fechar a janela. Uma revisão mais recente no disco não é sobrescrita. PDF, DOCX e XLSX são somente leitura no Multica e podem ser abertos no aplicativo local.

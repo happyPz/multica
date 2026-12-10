@@ -1,4 +1,5 @@
 import type { LocaleResources } from "@multica/core/i18n";
+import happypz from "./en/happypz.json";
 import enDocs from "./en/docs.json";
 import enCommon from "./en/common.json";
 import enAuth from "./en/auth.json";
@@ -27,6 +28,7 @@ import enSquads from "./en/squads.json";
 import enBilling from "./en/billing.json";
 
 const resources: LocaleResources = {
+  happypz,
   docs: enDocs,
   common: enCommon,
   auth: enAuth,

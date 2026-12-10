@@ -1,0 +1,19 @@
+﻿# Fork-only installer identity and update channel. Inherit upstream packaging,
+# resources, signing hooks and platform targets; do not duplicate those rules.
+extends: ./electron-builder.yml
+appId: io.github.happypz.multica.desktop
+extraMetadata:
+  name: multica-happypz-desktop
+win:
+  executableName: multica-happypz
+nsis:
+  oneClick: true
+  perMachine: false
+  deleteAppDataOnUninstall: false
+  shortcutName: Multica (happyPz)
+  uninstallDisplayName: Multica (happyPz) ${version}
+publish:
+  provider: github
+  owner: happyPz
+  repo: multica
+  releaseType: release

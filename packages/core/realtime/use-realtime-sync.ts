@@ -74,6 +74,7 @@ import {
   markForCoalescedRefresh,
   onCoalescedRefreshFocusChange,
 } from "./coalesced-refresh";
+import { publishInboxEvent } from "./inbox-events";
 import { onInboxNew, onInboxInvalidate, onInboxIssueStatusChanged, onInboxIssueDeleted, onInboxSummaryInvalidate } from "../inbox/ws-updaters";
 import { noteInboxAutoArchive } from "../inbox/auto-archive";
 import {
@@ -1454,6 +1455,10 @@ export function useRealtimeSync(
     const unsubInboxNew = ws.on("inbox:new", async (p) => {
       const { item } = p as InboxNewPayload;
       if (!item) return;
+      publishInboxEvent(item, {
+        getUserId: () => authStore.getState().user?.id,
+        resolveWorkspaceSlug: (workspaceId) => resolveInboxSourceSlug(qc, workspaceId),
+      });
       await handleInboxNew(qc, item);
     });
 

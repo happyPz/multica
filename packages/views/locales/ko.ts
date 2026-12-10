@@ -1,4 +1,5 @@
 import type { LocaleResources } from "@multica/core/i18n";
+import happypz from "./ko/happypz.json";
 import koDocs from "./ko/docs.json";
 import koCommon from "./ko/common.json";
 import koAuth from "./ko/auth.json";
@@ -27,6 +28,7 @@ import koSquads from "./ko/squads.json";
 import koBilling from "./ko/billing.json";
 
 const resources: LocaleResources = {
+  happypz,
   docs: koDocs,
   common: koCommon,
   auth: koAuth,

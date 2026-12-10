@@ -195,3 +195,19 @@ All other failure reasons (auth, quota, configuration, model, and so on) never r
 - [Daemon and runtimes](/daemon-runtimes) — which computer a run executes on.
 - [Assigning issues to agents](/assigning-issues) — trigger a run from an issue.
 - [Mentioning agents](/mentioning-agents) — add requirements in comments or bring in other agents.
+
+## Working directory files
+
+On Desktop, the resizable Files panel sits beside the issue content rather than in the properties sidebar. It automatically loads the latest run’s verified local working directory, including folders and UTF-8 text previews up to 256 KB and raster image previews up to 8 MB. Refresh updates the list; up to 3,000 entries are displayed. Remote or unavailable directories cannot be browsed.
+
+Use the folder button in the task header to show or hide Files. The existing sidebar button switches to Properties in the same resizable region, so both panels do not compete for space.
+
+Search files by name or path, expand or collapse all folders, reveal items in the system file manager, and copy full or relative paths. Use the toolbar or a row’s context menu to create files and folders, rename an item, or move it to the system Trash after confirmation. Existing files are not overwritten.
+
+Click a file to open its preview in the main issue content area. The file tree remains open on the right. Use **Back to task** to return to the issue without losing the reading position.
+
+Markdown and MDX render as formatted documents; HTML renders as a static page; CSV and TSV render as sortable tables; JSON, JSON Lines and YAML render as expandable trees. Use **Preview** and **Source** to switch views. Code files include syntax highlighting and line numbers. HTML scripts, external resources and navigation are disabled; Markdown only displays embedded raster images.
+
+PDF, Word (.docx), and Excel (.xlsx) files up to 20 MB also open locally. PDF uses the native viewer; Word displays text, basic formatting, tables and embedded raster images; Excel displays stored cell values, multiple worksheets and paginated rows (up to 5,000 rows and 100 columns per sheet). Office previews are read-only, do not run macros or recalculate formulas, and do not exactly reproduce Office layout. Legacy .doc and .xls formats are not supported.
+
+UTF-8 text files up to 256 KB can be edited directly using **Edit**. The code editor supports syntax highlighting, line numbers, undo/redo, find/replace and Ctrl+S (Cmd+S on macOS). Formatted files also offer **Split** for live preview. Unsaved drafts stay in memory when navigating away and require confirmation before discarding or closing the window. Saves reject a newer disk revision to avoid overwriting agent changes. PDF, DOCX and XLSX remain read-only in Multica and can be opened in the installed local app.

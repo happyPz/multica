@@ -41,6 +41,7 @@ import { useT } from "../../i18n";
 import { ARCHIVED_VIEW_PARAM } from "../../inbox/components/inbox-view";
 import { AppLink } from "../../navigation";
 import { BrowserNotificationSetting } from "./browser-notification-setting";
+import { NotificationSettingsExtensions } from "../../extensions/notification-registry";
 import {
   SettingsCard,
   SettingsRow,
@@ -367,6 +368,7 @@ export function NotificationsTab() {
             desktop (OS-native delivery) or where the Notification API is absent. */}
         <BrowserNotificationSetting />
       </SettingsSection>
+      <NotificationSettingsExtensions workspaceId={wsId} />
     </SettingsTab>
   );
 }

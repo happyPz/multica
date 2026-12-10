@@ -1,3 +1,4 @@
+import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -81,6 +82,14 @@ describe("normalizeGitVersion", () => {
     // identifier, which is always valid.
     expect(normalizeGitVersion("0123456")).toBe("0.0.0-g0123456");
     expect(normalizeGitVersion("04567")).toBe("0.0.0-g04567");
+  });
+});
+
+describe("independent release version", () => {
+  it("keeps desktop and bundled CLI on the same explicitly validated stable version", () => {
+    expect(deriveVersion(undefined, { MULTICA_BUILD_VERSION: "1.0.0" })).toBe("1.0.0");
+    expect(() => deriveVersion(undefined, { MULTICA_BUILD_VERSION: "v1.0.0" })).toThrow("stable semantic version");
+    expect(() => deriveVersion(undefined, { MULTICA_BUILD_VERSION: "1.0.0-dirty" })).toThrow("stable semantic version");
   });
 });
 
@@ -471,5 +480,19 @@ describe("electron-builder.yml packaging config", () => {
     const entries = readFilesBlock(readFileSync(configPath, "utf-8"));
     expect(entries.length).toBeGreaterThan(0);
     expect(entries).toContain("!dist/**");
+  });
+});
+
+describe("fork installer overlay", () => {
+  it("loads the inherited packaging config with isolated Windows identity", async () => {
+    const require = createRequire(import.meta.url);
+    const builderRequire = createRequire(require.resolve("electron-builder"));
+    const { getConfig } = builderRequire("app-builder-lib/out/util/config/config");
+    const dir = [resolve(process.cwd(), "apps/desktop"), process.cwd()].find((candidate) => existsSync(resolve(candidate, "electron-builder.happypz.yml")));
+    expect(dir).toBeTruthy();
+    const cfg = await getConfig(dir, resolve(dir, "electron-builder.happypz.yml"), { extraMetadata: { version: "1.0.3" }, publish: { channel: "latest-arm64" } });
+    expect(cfg).toMatchObject({ appId: "io.github.happypz.multica.desktop", productName: "Multica", extraMetadata: { name: "multica-happypz-desktop", version: "1.0.3" }, win: { executableName: "multica-happypz", target: ["nsis"] }, publish: { provider: "github", owner: "happyPz", repo: "multica", channel: "latest-arm64" } });
+    expect(cfg.extraResources.length).toBeGreaterThan(0);
+    expect(cfg.files.flatMap((entry) => typeof entry === "string" ? [entry] : entry.filter ?? [])).toContain("!dist/**");
   });
 });

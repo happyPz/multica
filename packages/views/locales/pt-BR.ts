@@ -1,4 +1,5 @@
 import type { LocaleResources } from "@multica/core/i18n";
+import happypz from "./pt-BR/happypz.json";
 import ptBRDocs from "./pt-BR/docs.json";
 import ptBRCommon from "./pt-BR/common.json";
 import ptBRAuth from "./pt-BR/auth.json";
@@ -27,6 +28,7 @@ import ptBRSquads from "./pt-BR/squads.json";
 import ptBRBilling from "./pt-BR/billing.json";
 
 const resources: LocaleResources = {
+  happypz,
   docs: ptBRDocs,
   common: ptBRCommon,
   auth: ptBRAuth,

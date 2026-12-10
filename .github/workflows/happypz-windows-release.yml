@@ -1,0 +1,190 @@
+name: happyPz Windows Desktop release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+      - "!v*-*"
+
+permissions:
+  contents: read
+
+# A stable tag publishes at most one complete set of assets. The publish job
+# is serialized across tags as Latest is a single feed.
+concurrency:
+  group: happypz-windows-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    if: github.repository == 'happyPz/multica'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate stable release tag and source
+        id: version
+        shell: bash
+        run: |
+          tag="$GITHUB_REF_NAME"
+          [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 1
+          git merge-base --is-ancestor HEAD origin/main
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "~1.27.4"
+          check-latest: true
+          cache-dependency-path: server/go.sum
+      - name: Verify Go and security
+        run: |
+          bash scripts/test-go.test.sh
+          bash scripts/test-go.sh --race
+      - name: Scan Go vulnerabilities
+        working-directory: server
+        run: go tool govulncheck ./...
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Verify desktop and shared frontend
+        run: |
+          pnpm --filter @multica/core typecheck
+          pnpm --filter @multica/views typecheck
+          pnpm --filter @multica/desktop typecheck
+          pnpm --filter @multica/core test extensions/happypz realtime/inbox-events.test.ts
+          pnpm --filter @multica/views test extensions/happypz issues/components/comment-composers.test.tsx workflows/handoff-form.test.tsx locales/copy-hygiene.test.ts settings/components/notifications-tab.test.tsx
+          pnpm --filter @multica/desktop test
+          pnpm check:ui-tokens
+          node --test scripts/promote-release.test.mjs scripts/validate-windows-release.test.mjs scripts/fork-release-config.test.mjs scripts/happypz-extension-boundaries.test.mjs
+
+  build:
+    needs: verify
+    runs-on: windows-latest
+    env:
+      MULTICA_BUILD_VERSION: ${{ needs.verify.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "~1.27.4"
+          check-latest: true
+          cache-dependency-path: server/go.sum
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Build both CPU architectures with their own update metadata. Do not
+      # let electron-builder upload anything; the release is published only
+      # after the complete set has been validated.
+      - name: Build Windows desktop installers and bundled CLI
+        working-directory: apps/desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: node scripts/package.mjs --win --x64 --arm64 --publish never
+      - name: Collect Windows update metadata and CLI archives
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $assets = Join-Path $env:RUNNER_TEMP "multica-windows-release"
+          New-Item -ItemType Directory -Path $assets -ErrorAction Stop | Out-Null
+          $version = $env:MULTICA_BUILD_VERSION
+          foreach ($arch in @("x64", "arm64")) {
+            $dist = Join-Path "apps/desktop/dist" "win-$arch"
+            $name = "multica-desktop-$version-windows-$arch.exe"
+            $metadata = if ($arch -eq "x64") { "latest.yml" } else { "latest-arm64.yml" }
+            Copy-Item -LiteralPath (Join-Path $dist $name) -Destination $assets
+            Copy-Item -LiteralPath (Join-Path $dist $metadata) -Destination $assets
+            $blockmap = Join-Path $dist "$name.blockmap"
+            if (Test-Path -LiteralPath $blockmap) { Copy-Item -LiteralPath $blockmap -Destination $assets }
+            $configs = @(Get-ChildItem -LiteralPath $dist -Directory | ForEach-Object {
+              $candidate = Join-Path $_.FullName "resources/app-update.yml"
+              if (Test-Path -LiteralPath $candidate) { $candidate }
+            })
+            if ($configs.Count -ne 1) { throw "Expected one packaged app-update.yml for $arch" }
+            $config = Get-Content -LiteralPath $configs[0] -Raw
+            if ($config -notmatch '(?m)^provider: github\s*$' -or
+                $config -notmatch '(?m)^owner: happyPz\s*$' -or
+                $config -notmatch '(?m)^repo: multica\s*$' -or
+                $config -notmatch '(?m)^updaterCacheDirName: multica-happypz-desktop-updater\s*$') {
+              throw "Packaged update source or cache identity is not isolated for $arch"
+            }
+            $goarch = if ($arch -eq "x64") { "amd64" } else { "arm64" }
+            $binary = Join-Path "server/bin/windows-$goarch" "multica.exe"
+            if ($arch -eq "x64") {
+              $info = & $binary version --output json | ConvertFrom-Json
+              if ($LASTEXITCODE -ne 0 -or $info.version.TrimStart("v") -ne $version) { throw "Bundled CLI version mismatch" }
+            }
+            $staging = Join-Path $env:RUNNER_TEMP "multica-cli-$goarch"
+            New-Item -ItemType Directory -Path $staging -ErrorAction Stop | Out-Null
+            Copy-Item -LiteralPath $binary -Destination $staging
+            Copy-Item -LiteralPath "LICENSE","NOTICE","README.md" -Destination $staging
+            Copy-Item -LiteralPath "server/ee/LICENSE" -Destination (Join-Path $staging "server-ee-LICENSE")
+            $zip = Join-Path $assets "multica-cli-$version-windows-$goarch.zip"
+            Compress-Archive -Path (Join-Path $staging "*") -DestinationPath $zip
+            Copy-Item -LiteralPath $zip -Destination (Join-Path $assets "multica_windows_$goarch.zip")
+          }
+          node scripts/validate-windows-release.mjs "$env:GITHUB_REF_NAME" "$assets" --write-checksums
+          if ($LASTEXITCODE -ne 0) { throw "Windows release assets did not pass validation" }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release-assets
+          path: ${{ runner.temp }}/multica-windows-release/*
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    if: github.repository == 'happyPz/multica'
+    needs: [verify, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: happypz-windows-latest
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-release-assets
+          path: release-assets
+      - name: Publish complete Windows release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: happyPz/multica
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          [[ "$tag" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || exit 1
+          err="$(mktemp)"
+          if latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name 2>"$err"); then
+            [[ "$latest" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "Unexpected Latest tag: $latest"; exit 1; }
+            if [[ "$latest" == "$tag" || "$(printf '%s\n%s\n' "$latest" "$tag" | sort -V | tail -1)" != "$tag" ]]; then
+              echo "Refusing to replace or downgrade Latest ($latest)"; exit 1
+            fi
+          elif ! grep -q "HTTP 404" "$err"; then
+            cat "$err"; exit 1
+          fi
+          if draft=$(gh api "repos/$GH_REPO/releases/tags/$tag" --jq .draft 2>"$err"); then
+            [[ "$draft" == "true" ]] || { echo "Published releases are immutable"; exit 1; }
+          elif grep -q "HTTP 404" "$err"; then
+            gh release create "$tag" --verify-tag --draft --title "Multica $tag (happyPz build)" --generate-notes
+          else
+            cat "$err"; exit 1
+          fi
+          # A retry may replace matching files on a draft only.
+          gh release upload "$tag" release-assets/* --clobber
+          find release-assets -maxdepth 1 -type f -printf '%f\t%s\n' | sort > expected-assets.txt
+          gh release view "$tag" --json assets --jq '.assets[] | [.name, (.size|tostring)] | @tsv' | sort > uploaded-assets.txt
+          diff -u expected-assets.txt uploaded-assets.txt
+          gh release edit "$tag" --draft=false --latest

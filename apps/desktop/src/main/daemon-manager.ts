@@ -516,6 +516,13 @@ async function readProfileConfig(
   }
 }
 
+/** Main-process-only snapshot for privileged local runtime integrations. */
+export async function readActiveDaemonProfile() {
+  const active = await ensureActiveProfile();
+  if (!active) return null;
+  return { name: active.name, config: await readProfileConfig(active.name), apiBaseUrl: targetApiBaseUrl };
+}
+
 async function writeProfileConfig(
   profile: string,
   cfg: Record<string, unknown>,

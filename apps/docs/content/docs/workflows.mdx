@@ -80,6 +80,8 @@ When the previous assignee is an agent with a run underway or waiting to start, 
 
 You can see the handoff and its instructions in the issue's timeline. Open the workflow menu on the project board to view the full flow.
 
+When an active workflow step is assigned to you as a human reviewer, the issue detail offers **Approve** and **Request changes** above the comment composer. Approval moves to the configured next step or the next eligible column. Requesting changes saves your feedback first, then returns the issue to the configured return step or, by default, the nearest preceding agent or squad step. The existing handoff starts the rework run. No separate return configuration is needed; ordinary comments do not change status. If feedback is saved but the move fails, retry the return without reposting it.
+
 ## Adjust a workflow
 
 A workflow can be shared by several projects. Changes saved in **Settings → Workflows** apply to every project using it. To give one project a different process, duplicate the workflow and select the copy in that project.

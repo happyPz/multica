@@ -1,4 +1,5 @@
 import type { LocaleResources } from "@multica/core/i18n";
+import happypz from "./zh-Hant/happypz.json";
 import zhHantDocs from "./zh-Hant/docs.json";
 import zhHantCommon from "./zh-Hant/common.json";
 import zhHantAuth from "./zh-Hant/auth.json";
@@ -27,6 +28,7 @@ import zhHantSquads from "./zh-Hant/squads.json";
 import zhHantBilling from "./zh-Hant/billing.json";
 
 const resources: LocaleResources = {
+  happypz,
   docs: zhHantDocs,
   common: zhHantCommon,
   auth: zhHantAuth,

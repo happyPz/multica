@@ -1,3 +1,4 @@
+import type { HappypzDesktopAPI } from "./extensions/happypz";
 import { ElectronAPI } from "@electron-toolkit/preload";
 import type { RuntimeConfigResult } from "../shared/runtime-config";
 import type { NavigationGesture } from "../shared/navigation-gestures";
@@ -52,7 +53,7 @@ import type {
   VoiceTranscribeResult,
 } from "../shared/voice";
 
-interface DesktopAPI {
+interface DesktopAPI extends HappypzDesktopAPI {
   /** App version + normalized OS, captured synchronously at preload time. */
   appInfo: {
     version: string;

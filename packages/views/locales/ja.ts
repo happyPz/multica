@@ -1,4 +1,5 @@
 import type { LocaleResources } from "@multica/core/i18n";
+import happypz from "./ja/happypz.json";
 import jaDocs from "./ja/docs.json";
 import jaCommon from "./ja/common.json";
 import jaAuth from "./ja/auth.json";
@@ -27,6 +28,7 @@ import jaSquads from "./ja/squads.json";
 import jaBilling from "./ja/billing.json";
 
 const resources: LocaleResources = {
+  happypz,
   docs: jaDocs,
   common: jaCommon,
   auth: jaAuth,

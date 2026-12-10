@@ -7,6 +7,7 @@ import {
   issueStatusCategory,
 } from "@multica/core/issues";
 import { IssueFlowCard } from "../../workflows/issue-flow-card";
+import { IssueComposerExtension, useIssueSupplementalPanel, useIssueExtensionContent } from "../../extensions/registry";
 import { IssueAppRequests } from "../../common/app-requests";
 import { useStatusLabel } from "../utils/status-label";
 import { activityLabels, latestSquadHandoffRound, type ActivityT } from "./activity-text";
@@ -1293,9 +1294,16 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   });
   const sidebarRef = usePanelRef();
   const isMobile = useIsMobile();
+  const supplementalPanel = useIssueSupplementalPanel({ guest, isMobile, isPeek });
+  const hasSupplementalPanel = !!supplementalPanel;
+  const [rightPaneMode, setRightPaneMode] = useState<"extension" | "properties">("extension");
+  const showSupplementalPanel = hasSupplementalPanel && rightPaneMode === "extension";
+  // The supplemental panel and properties are two views of one resizable right
+  // region. Avoid squeezing the issue between two simultaneous sidebars.
+  const rightPaneLayout = hasSupplementalPanel && defaultLayout?.sidebar === 0 ? undefined : defaultLayout;
   const desktopSidebarInitialOpen = getAnimatedRightSidebarInitialOpen(
-    defaultSidebarOpen,
-    defaultLayout,
+    hasSupplementalPanel || defaultSidebarOpen,
+    rightPaneLayout,
   );
   const {
     open: desktopSidebarOpen,
@@ -1311,7 +1319,8 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
       setMobileSidebarOpen(false);
     }
   }, [isMobile]);
-  const sidebarOpen = isMobile ? mobileSidebarOpen : desktopSidebarOpen;
+  const sidebarOpen = isMobile ? mobileSidebarOpen : desktopSidebarOpen && !showSupplementalPanel;
+  const supplementalPanelOpen = showSupplementalPanel && desktopSidebarOpen;
   const [propertiesOpen, setPropertiesOpen] = useState(true);
   const [parentIssueOpen, setParentIssueOpen] = useState(true);
   // An empty section the reader picked from the add row, shown until its form closes.
@@ -1740,6 +1749,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   } = useIssueTimeline(id, user?.id, activeDeliverableJump?.commentId);
 
   const { data: commentTasks, isLoading: commentTasksLoading } = useQuery({ ...issueTasksOptions(id), enabled: !guest });
+  const issueExtension = useIssueExtensionContent({ enabled: hasSupplementalPanel, userId: user?.id, workspaceId: wsId ?? "", issueId: id, tasks: commentTasks });
   const handoffRound = useMemo(() => latestSquadHandoffRound(timeline), [timeline]);
   // Only a landing on data already in hand is worth holding the chrome for;
   // while the timeline is still on its way, the chrome renders in the wait.
@@ -3301,13 +3311,33 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
 
     const panel = sidebarRef.current;
     if (!panel) return;
+    if (hasSupplementalPanel && rightPaneMode === "extension") {
+      setRightPaneMode("properties");
+      if (panel.isCollapsed()) {
+        beginDesktopSidebarToggle(true);
+        window.requestAnimationFrame(() => panel.expand());
+      }
+      return;
+    }
     const nextOpen = panel.isCollapsed();
     beginDesktopSidebarToggle(nextOpen);
     window.requestAnimationFrame(() => {
       if (nextOpen) panel.expand();
       else panel.collapse();
     });
-  }, [beginDesktopSidebarToggle, isMobile, sidebarRef]);
+  }, [beginDesktopSidebarToggle, hasSupplementalPanel, isMobile, rightPaneMode, sidebarRef]);
+
+  const handleToggleSupplementalPanel = useCallback(() => {
+    const panel = sidebarRef.current;
+    if (!panel || !hasSupplementalPanel) return;
+    if (rightPaneMode !== "extension") {
+      setRightPaneMode("extension");
+      if (!panel.isCollapsed()) return;
+    }
+    const nextOpen = panel.isCollapsed();
+    beginDesktopSidebarToggle(nextOpen);
+    window.requestAnimationFrame(() => nextOpen ? panel.expand() : panel.collapse());
+  }, [beginDesktopSidebarToggle, hasSupplementalPanel, rightPaneMode, sidebarRef]);
 
   useRightSidebarShortcut(rightSidebarShortcutTargetRef, handleToggleSidebar);
 
@@ -3989,7 +4019,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             thread rail's right-edge strip, so an open find bar can't cover
             the topmost ticks. */}
         <AnimatePresence initial={false}>
-          {find.open && (
+          {find.open && !issueExtension.overlayActive && (
             <FindBar
               key="find-bar"
               find={find}
@@ -4086,6 +4116,18 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                 </IconButton>
               }
             />}
+            {hasSupplementalPanel && (
+              <IconButton
+                label={supplementalPanel!.label}
+                tooltipSide="bottom"
+                variant={supplementalPanelOpen ? "secondary" : "ghost"}
+                className={supplementalPanelOpen ? "" : "text-muted-foreground"}
+                aria-pressed={supplementalPanelOpen}
+                onClick={handleToggleSupplementalPanel}
+              >
+                {supplementalPanel!.icon}
+              </IconButton>
+            )}
             {isPeek ? (
               trailingActions
             ) : (
@@ -4112,6 +4154,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             nothing and render unchanged. */}
         <div
           ref={attachScrollContainer}
+          inert={!!issueExtension.overlayActive}
           data-tab-scroll-root={isPeek ? undefined : scrollContainerKey}
           className="@container relative flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]"
           onContextMenu={pageMenu.onContextMenu}
@@ -4912,20 +4955,24 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             {stickyComposer && (
               <ComposerDock className="bottom-full mb-3" inboxBar={inboxBar} jump={jumpToLatestButton} />
             )}
+
             {!landingChromeHeld && (
-              <CommentInput
-                key={id}
-                issueId={id}
-                onSubmit={submitComment}
-                optimistic
-                onOptimisticSend={() => {
-                  const latest = usePendingCommentsStore.getState().byIssue[id]?.at(-1);
-                  if (latest) scrollToTimelineBottom(latest.clientId);
-                }}
-                annotationComposer={descriptionAnnotations.composer}
-                onAccepted={handleOptimisticCommentAccepted}
-                onEditAnnotation={(annotationId) => descriptionAnnotations.editAnnotation(annotationId, true)}
-              />
+              <IssueComposerExtension key={id} issue={issue} workspaceId={wsId} reviewerId={guest ? undefined : user?.id}>
+                {(submitMode) => <CommentInput
+                  key={id}
+                  issueId={id}
+                  onSubmit={submitComment}
+                  submitMode={submitMode}
+                  optimistic
+                  onOptimisticSend={() => {
+                    const latest = usePendingCommentsStore.getState().byIssue[id]?.at(-1);
+                    if (latest) scrollToTimelineBottom(latest.clientId);
+                  }}
+                  annotationComposer={descriptionAnnotations.composer}
+                  onAccepted={handleOptimisticCommentAccepted}
+                  onEditAnnotation={(annotationId) => descriptionAnnotations.editAnnotation(annotationId, true)}
+                />}
+              </IssueComposerExtension>
             )}
           </div>
         </div>
@@ -4941,7 +4988,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             the resize handle's 4px drag strip at the panel edge. Hover
             opens the outline; clicking jumps to a section or comment. Hidden on mobile: no
             hover, and the gutter is too tight. */}
-        {!isMobile && !isPeek && !landingChromeHeld && (
+        {!isMobile && !isPeek && !landingChromeHeld && !issueExtension.overlayActive && (
           <ThreadMinimap
             threads={minimapThreads}
             description={{
@@ -4962,6 +5009,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             className="absolute bottom-0 right-3 top-12"
           />
         )}
+        {issueExtension.overlay}
       </div>
     </CurrentIssueRenderContextProvider>
   );
@@ -5026,8 +5074,8 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     );
   }
 
-  return withPreview(
-    <ResizablePanelGroup orientation="horizontal" className="flex-1 min-h-0" defaultLayout={defaultLayout} onLayoutChanged={onLayoutChanged}>
+  const issueLayout = (
+    <ResizablePanelGroup orientation="horizontal" className="flex-1 min-h-0" defaultLayout={rightPaneLayout} onLayoutChanged={onLayoutChanged}>
       <ResizablePanel id="content" minSize="50%">
         {detailContent}
       </ResizablePanel>
@@ -5036,9 +5084,9 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
         id="sidebar"
         {...rightSidebarPanelMotionProps}
         data-right-sidebar-motion={desktopSidebarMotionEnabled ? "enabled" : undefined}
-        defaultSize={desktopSidebarOpen ? 320 : 0}
+        defaultSize={desktopSidebarOpen ? (supplementalPanel?.defaultWidth ?? 320) : 0}
         minSize={260}
-        maxSize={420}
+        maxSize={supplementalPanel?.maxWidth ?? 420}
         collapsible
         groupResizeBehavior="preserve-pixel-size"
         panelRef={sidebarRef}
@@ -5047,12 +5095,13 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
         {/* Sections inset their own bodies and rows, so the panel itself only
             needs a narrow gutter. pt-2.5 centres the first 28px section
             header on the 48px page header beside it. */}
-        <AnimatedRightSidebar open={desktopSidebarVisualOpen} motionEnabled={desktopSidebarMotionEnabled} contentClassName="px-2 pt-2.5 pb-4">
-          {sidebarContent}
+        <AnimatedRightSidebar open={desktopSidebarVisualOpen} motionEnabled={desktopSidebarMotionEnabled} contentClassName={showSupplementalPanel ? supplementalPanel?.contentClassName : "px-2 pt-2.5 pb-4"}>
+          {showSupplementalPanel ? issueExtension.panel : sidebarContent}
         </AnimatedRightSidebar>
       </ResizablePanel>
-    </ResizablePanelGroup>,
+    </ResizablePanelGroup>
   );
+  return withPreview(issueLayout);
 }
 
 /**
