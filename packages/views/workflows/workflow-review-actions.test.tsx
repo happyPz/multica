@@ -1,9 +1,12 @@
-﻿// @vitest-environment jsdom
+// @vitest-environment jsdom
 import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Issue, IssueWorkflow } from "@multica/core/types";
 import { renderWithI18n } from "../test/i18n";
 import { WorkflowReviewActions } from "./workflow-review-actions";
+import { registerComposerFocus } from "../issues/components/composer-focus";
+import { useState } from "react";
+import type { ReviewComposerMode } from "./workflow-review-actions";
 
 const mocks = vi.hoisted(() => ({
   getIssue: vi.fn(), previewWorkflowHandoff: vi.fn(), previewCommentTriggers: vi.fn(),
@@ -36,21 +39,45 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
+function SharedComposer({ feedback }: { feedback?: ReviewComposerMode }) {
+  const [draft, setDraft] = useState("");
+  return <>
+    <textarea aria-label="Existing comment editor" value={draft} onChange={(event) => setDraft(event.target.value)} />
+    {feedback && <button onClick={async () => { if (await feedback.submit(draft, ["attachment"])) setDraft(""); }}>Submit feedback and return</button>}
+  </>;
+}
 function renderReview(reviewerId = "reviewer") {
-  renderWithI18n(<WorkflowReviewActions issue={issue} workspaceId="ws" reviewerId={reviewerId} />);
+  renderWithI18n(<WorkflowReviewActions issue={issue} workspaceId="ws" reviewerId={reviewerId}>
+    {(feedback) => <SharedComposer feedback={feedback} />}
+  </WorkflowReviewActions>);
 }
 function enterFeedback() {
   fireEvent.click(screen.getByRole("button", { name: "Request changes" }));
-  fireEvent.change(screen.getByRole("textbox", { name: "Describe what needs to change" }), { target: { value: "Improve the conclusion" } });
+  fireEvent.change(screen.getByRole("textbox", { name: "Existing comment editor" }), { target: { value: "Improve the conclusion" } });
   fireEvent.click(screen.getByRole("button", { name: "Submit feedback and return" }));
 }
-
 describe("human review decisions", () => {
+  it("focuses the existing comment editor without a dialog and preserves its draft on cancel", () => {
+    const focus = vi.fn();
+    const unregister = registerComposerFocus(issue.id, focus);
+    try {
+      renderReview();
+      const editor = screen.getByRole("textbox", { name: "Existing comment editor" });
+      fireEvent.change(editor, { target: { value: "Existing draft" } });
+      fireEvent.click(screen.getByRole("button", { name: "Request changes" }));
+      expect(focus).toHaveBeenCalledOnce();
+      expect(screen.queryByRole("dialog")).toBeNull();
+      expect(screen.getByRole("textbox", { name: "Existing comment editor" })).toBe(editor);
+      fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
+      expect(editor).toHaveValue("Existing draft");
+      expect(mocks.create).not.toHaveBeenCalled();
+    } finally { unregister(); }
+  });
   it("posts feedback before returning to the previous agent, suppressing duplicate comment triggers", async () => {
     renderReview();
     enterFeedback();
     await waitFor(() => expect(mocks.update).toHaveBeenCalledWith({ id: "issue", status: "writing", expected_revision: 1 }));
-    expect(mocks.create).toHaveBeenCalledWith({ content: "Improve the conclusion", suppressAgentIds: ["writer"], authorId: "reviewer", optimistic: false });
+    expect(mocks.create).toHaveBeenCalledWith({ content: "Improve the conclusion", attachmentIds: ["attachment"], suppressAgentIds: ["writer"], authorId: "reviewer", optimistic: false });
     expect(mocks.create.mock.invocationCallOrder[0]!).toBeLessThan(mocks.update.mock.invocationCallOrder[0]!);
   });
   it("retries a failed return without posting feedback twice", async () => {

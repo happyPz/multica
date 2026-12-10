@@ -4975,21 +4975,24 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             {stickyComposer && (
               <ComposerDock className="bottom-full mb-3" inboxBar={inboxBar} jump={jumpToLatestButton} />
             )}
-            {!guest && !landingChromeHeld && issue && user?.id && <WorkflowReviewActions key={issue.id} issue={issue} workspaceId={wsId} reviewerId={user.id} />}
+
             {!landingChromeHeld && (
-              <CommentInput
-                key={id}
-                issueId={id}
-                onSubmit={submitComment}
-                optimistic
-                onOptimisticSend={() => {
-                  const latest = usePendingCommentsStore.getState().byIssue[id]?.at(-1);
-                  if (latest) scrollToTimelineBottom(latest.clientId);
-                }}
-                annotationComposer={descriptionAnnotations.composer}
-                onAccepted={handleOptimisticCommentAccepted}
-                onEditAnnotation={(annotationId) => descriptionAnnotations.editAnnotation(annotationId, true)}
-              />
+              <WorkflowReviewActions key={id} issue={issue} workspaceId={wsId} reviewerId={guest ? undefined : user?.id}>
+                {(reviewFeedback) => <CommentInput
+                  key={id}
+                  issueId={id}
+                  onSubmit={submitComment}
+                  reviewFeedback={reviewFeedback}
+                  optimistic
+                  onOptimisticSend={() => {
+                    const latest = usePendingCommentsStore.getState().byIssue[id]?.at(-1);
+                    if (latest) scrollToTimelineBottom(latest.clientId);
+                  }}
+                  annotationComposer={descriptionAnnotations.composer}
+                  onAccepted={handleOptimisticCommentAccepted}
+                  onEditAnnotation={(annotationId) => descriptionAnnotations.editAnnotation(annotationId, true)}
+                />}
+              </WorkflowReviewActions>
             )}
           </div>
         </div>

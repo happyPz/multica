@@ -38,6 +38,7 @@ import { useCommentUploads } from "./use-comment-uploads";
 import { useQuickActionMenu } from "../hooks/use-quick-action-menu";
 import { useStickyComposer } from "../hooks/use-sticky-composer";
 import { registerComposerFocus } from "./composer-focus";
+import type { ReviewComposerMode } from "../../workflows/workflow-review-actions";
 
 interface CommentInputProps {
   issueId: string;
@@ -65,6 +66,7 @@ interface CommentInputProps {
   onOptimisticSend?: () => void;
   onEditAnnotation?: (id: string) => boolean;
   annotationComposer?: AnnotationComposerSlot;
+  reviewFeedback?: ReviewComposerMode;
 }
 
 // A top-level comment belongs to no thread, so it takes a running turn by
@@ -81,6 +83,7 @@ function CommentInput({
   onOptimisticSend,
   onEditAnnotation,
   annotationComposer,
+  reviewFeedback,
 }: CommentInputProps) {
   const { t } = useT("issues");
   const { t: tEditor } = useT("editor");
@@ -88,7 +91,7 @@ function CommentInput({
   const editorRef = useRef<ContentEditorRef>(null);
   // A guest (MUL-9420) comments and mentions people, nothing that runs agents.
   const guest = useIsGuest(useCurrentWorkspace()?.id);
-  const placeholder = guest ? t(($) => $.comment.guest_placeholder) : t(($) => $.comment.leave_comment_placeholder);
+  const placeholder = reviewFeedback ? t(($) => $.workflows.review.feedback) : guest ? t(($) => $.comment.guest_placeholder) : t(($) => $.comment.leave_comment_placeholder);
   // Sending mid-upload would strip the pending image's blob URL out of the
   // markdown and bind no attachment id — the comment posts without the file.
   const uploadGate = useUploadGate(editorRef);
@@ -106,7 +109,7 @@ function CommentInput({
   const composedContent = useMemo(() => composeAnnotatedReply(content, previewAnnotations), [content, previewAnnotations]);
   const canSend = annotations.length ? hasReplyIntent(content, annotations) : !isEmpty;
   const previewContent = canSend || annotationComposer?.pending.note.trim() ? composedContent : "";
-  const triggerPreview = useCommentTriggerPreview({ issueId, content: previewContent });
+  const triggerPreview = useCommentTriggerPreview({ issueId, content: reviewFeedback ? "" : previewContent });
   // Uploads for this composer session (MUL-5181). Owned by the module-level
   // coordinator and persisted in the draft store, so closing/scrolling the
   // composer away no longer drops an in-flight upload — its result lands in the
@@ -221,7 +224,7 @@ function CommentInput({
       // A preview still catching up with an edited @mention can name a
       // recipient this comment no longer addresses: never stop a run on it.
       const previewMatches = triggerPreview.isCurrent && commentTriggerPreviewSignature(content) === commentTriggerPreviewSignature(composedContent);
-      const restartTaskIds = previewMatches ? routing.restartTaskIds : [];
+      const restartTaskIds = !reviewFeedback && previewMatches ? routing.restartTaskIds : [];
       if (!(await stopRunsBeforeSend(restartTaskIds))) return false;
       // Flush the editor's pending debounce before snapshotting — a late flush
       // of pre-submit typing must not read as an edit made during the request.
@@ -236,6 +239,11 @@ function CommentInput({
         contentReferencesAttachment(content, a),
       );
       const activeIds = activeAttachments.map((a) => a.id);
+      if (reviewFeedback) {
+        const accepted = await reviewFeedback.submit(content, activeIds.length ? activeIds : undefined);
+        acceptedCommentIdRef.current = typeof accepted === "string" ? accepted : null;
+        return !!accepted;
+      }
       const pendingBefore = optimistic
         ? usePendingCommentsStore.getState().byIssue[issueId]?.at(-1)?.clientId
         : undefined;
@@ -304,7 +312,7 @@ function CommentInput({
       setIsEmpty(true);
       resetRecipients();
       editorScrubbedRef.current = true;
-      if (optimistic) {
+      if (optimistic && !reviewFeedback) {
         onOptimisticSend?.();
       } else if (acceptedCommentIdRef.current) {
         onAccepted?.(acceptedCommentIdRef.current);
@@ -316,18 +324,18 @@ function CommentInput({
     insert: (text) => editorRef.current?.insertText(text) ?? false,
     // Sending while a run would be restarted stays an explicit click on the
     // destructive button.
-    submit: routing.restartTaskIds.length === 0 ? () => void submit() : undefined,
+    submit: reviewFeedback || routing.restartTaskIds.length === 0 ? () => void submit() : undefined,
     activate: () => lazy.activate(),
     scope: issueId,
   });
   const { focused, focusProps } = useComposerFocus();
-  const showsTriggerChips = recipients.length > 0 || triggerPreview.blocked.length > 0 || triggerPreview.hasAllMembersMention;
+  const showsTriggerChips = !reviewFeedback && (recipients.length > 0 || triggerPreview.blocked.length > 0 || triggerPreview.hasAllMembersMention);
 
   return (<>
     {annotationComposer?.render({
-      submit, submitting, uploading: gate.uploading, restart: routing.restartTaskIds.length > 0,
+      submit, submitting, uploading: gate.uploading, restart: !reviewFeedback && routing.restartTaskIds.length > 0,
       draftContent: content, annotations,
-      recipients: <CommentTriggerChips recipients={recipients} blocked={triggerPreview.blocked}
+      recipients: reviewFeedback ? null : <CommentTriggerChips recipients={recipients} blocked={triggerPreview.blocked}
         hasAllMembersMention={triggerPreview.hasAllMembersMention} draftContent={composedContent} onActionChange={setAction} />,
     })}
     <div
@@ -424,7 +432,7 @@ function CommentInput({
         className="px-1.5 pb-1"
         voice={voice}
         hasRecipients={guest || showsTriggerChips}
-        recipients={guest ? (
+        recipients={reviewFeedback ? null : guest ? (
           <p className="flex items-center gap-1.5 px-1.5 text-caption text-muted-foreground">
             <Info className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="truncate">{t(($) => $.comment.guest_hint)}</span>
@@ -437,7 +445,11 @@ function CommentInput({
           onActionChange={setAction}
         />}
         tools={guest ? null : <ComposerTools voice={voice} onAttach={(file) => lazy.uploadOrQueue([file])} />}
-        send={routing.restartTaskIds.length > 0 ? (
+        send={reviewFeedback ? (
+          <Button size="sm" onClick={submit} disabled={!canSend || submitting || gate.uploading}>
+            {t(($) => $.workflows.review.submit_feedback)}
+          </Button>
+        ) : routing.restartTaskIds.length > 0 ? (
           <Button
             size="sm"
             variant="destructive"

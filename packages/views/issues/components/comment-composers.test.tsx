@@ -266,6 +266,24 @@ function DraftReplyInput(props: ComponentProps<typeof ReplyInput>) {
   return <ReplyInput {...props} parentId={parentId} />;
 }
 
+it("uses the existing comment editor for review feedback, waits for acceptance and does not send an ordinary comment", async () => {
+  const ordinarySend = vi.fn().mockResolvedValue(true);
+  const feedbackSend = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce("feedback-comment");
+  const accepted = vi.fn();
+  renderWithProviders(<CommentInput issueId="issue-1" onSubmit={ordinarySend} optimistic onAccepted={accepted} reviewFeedback={{ submit: feedbackSend }} />);
+  activateComposer("comment-composer-shell");
+  const editor = await screen.findByPlaceholderText("Describe what needs to change");
+  fireEvent.change(editor, { target: { value: "Please revise the conclusion" } });
+  const send = screen.getByRole("button", { name: "Submit feedback and return" });
+  fireEvent.click(send);
+  await waitFor(() => expect(feedbackSend).toHaveBeenCalledWith("Please revise the conclusion", undefined));
+  await waitFor(() => expect(send).not.toBeDisabled());
+  expect(editor).toHaveValue("Please revise the conclusion");
+  fireEvent.click(send);
+  await waitFor(() => expect(accepted).toHaveBeenCalledWith("feedback-comment"));
+  expect(editor).toHaveValue("");
+  expect(ordinarySend).not.toHaveBeenCalled();
+});
 function renderReplyInput({
   onSubmit = vi.fn().mockResolvedValue("reply-new"),
   onAccepted,
