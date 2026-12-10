@@ -1,5 +1,6 @@
 import { ElectronAPI } from "@electron-toolkit/preload";
 import type { RuntimeConfigResult } from "../shared/runtime-config";
+import type { TaskWorkdirRequest, TaskFilesResult, TaskFilePreview, TaskFileAction, TaskFileActionResult, TaskFileSaveResult } from "@multica/core/vcs";
 import type { NavigationGesture } from "../shared/navigation-gestures";
 import type { ContextMenuCommand, ContextMenuRequest } from "../shared/context-menu";
 import type { RendererRouteContextInput } from "../shared/renderer-route-context";
@@ -168,6 +169,10 @@ interface DesktopAPI {
      *  Drives the worktree execution-mode option in the resource UI. */
     is_git_repo?: boolean;
   }>;
+  openTaskFiles: (request: TaskWorkdirRequest) => Promise<TaskFilesResult>;
+  readTaskFile: (session: string, path: string) => Promise<TaskFilePreview>;
+  writeTaskFile: (session: string, path: string, revision: string, text: string) => Promise<TaskFileSaveResult>;
+  taskFileAction: (session: string, action: TaskFileAction) => Promise<TaskFileActionResult>;
   /** Read every theme in the themes folder in user data, and start watching it. */
   readThemeFolder: () => Promise<ThemeFolderSnapshot>;
   /** Called once a change in the themes folder settles. Returns an unsubscribe function. */

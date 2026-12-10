@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { api, clientErrorMessage } from "@multica/core/api";
 import { useWorkspaceId } from "@multica/core/hooks";
 import { useIssueStatuses } from "@multica/core/issue-statuses/hooks";
-import { useSetWorkflowHandoff, workflowNextStatus } from "@multica/core/issue-workflows";
+import { useSetWorkflowHandoff, workflowNextStatus, workflowPreviousExecutionStatus } from "@multica/core/issue-workflows";
 import { projectListOptions } from "@multica/core/projects/queries";
 import { agentListOptions, memberListOptions, squadListOptions } from "@multica/core/workspace/queries";
 import type { IssueWorkflow, IssueWorkflowStep, Project } from "@multica/core/types";
@@ -45,13 +45,14 @@ function modeOf(handler: IssueWorkflowStep["handler"]): HandoffMode {
 }
 
 /**
- * The parts of a handoff that are saved. Instructions and next/back statuses
+ * The parts of a handoff that are saved. Agent instructions and next/back statuses
  * reach an agent's or squad leader's brief.
  */
 export function savedHandoff<T extends Pick<IssueWorkflowStep, "handler" | "instructions" | "next_status_key" | "back_status_key">>(
   step: T,
 ): T {
   if (step.handler.type === "agent" || step.handler.type === "squad") return step;
+  if (step.handler.type === "member" || step.handler.type === "project_lead" || step.handler.type === "creator") return { ...step, instructions: "" };
   return { ...step, instructions: "", next_status_key: undefined, back_status_key: undefined };
 }
 
@@ -283,6 +284,7 @@ export function HandoffFields({
   onPatch,
   onPreview,
   defaultNextLabel,
+  defaultBackLabel,
 }: {
   step: IssueWorkflowStep;
   /** The statuses next and back may name. */
@@ -295,6 +297,7 @@ export function HandoffFields({
    * against more columns than `workflow` lists — the editor's unsaved ones.
    */
   defaultNextLabel?: string;
+  defaultBackLabel?: string;
 }) {
   const { t } = useT("issues");
   const wsId = useWorkspaceId();
@@ -310,6 +313,7 @@ export function HandoffFields({
     catalog.categoryOf,
   );
   const nextDefaultLabel = defaultNextLabel ?? (nextDefault ? labelOf(nextDefault) : "");
+  const backDefault = workflowPreviousExecutionStatus(workflow, step.status_key, catalog.categoryOf);
   const choose = (m: HandoffMode) => {
     if (m === mode) return;
     onPatch({ handler: m === "none" ? { type: "none" } : { type: m } });
@@ -394,6 +398,7 @@ export function HandoffFields({
           />
         </>
       )}
+      {mode === "member" && <NextBackFields step={step} workflow={workflow} canEdit={canEdit} nextDefaultLabel={nextDefaultLabel} backDefaultLabel={defaultBackLabel ?? (backDefault ? labelOf(backDefault) : "")} onPatch={onPatch} />}
     </div>
   );
 }
@@ -518,6 +523,7 @@ function NextBackFields({
   workflow,
   canEdit,
   nextDefaultLabel,
+  backDefaultLabel,
   onPatch,
   onPreview,
 }: {
@@ -526,6 +532,7 @@ function NextBackFields({
   canEdit: boolean;
   /** The default next status's label; empty when there is none. */
   nextDefaultLabel: string;
+  backDefaultLabel?: string;
   onPatch: (patch: Partial<IssueWorkflowStep>) => void;
   onPreview?: () => void;
 }) {
@@ -553,7 +560,7 @@ function NextBackFields({
           const unsetLabel =
             kind === "next" && nextDefaultLabel
               ? t(($) => $.workflows.handoff.next_default, { status: nextDefaultLabel })
-              : t(($) => $.workflows.editor.none_option);
+              : kind === "back" && backDefaultLabel ? t(($) => $.workflows.review.back_default, { status: backDefaultLabel }) : t(($) => $.workflows.editor.none_option);
           const options = [{ value: NOT_SET, label: unsetLabel }, ...others.map((key) => ({ value: key, label: labelOf(key) }))];
           return (
             <div key={kind} className="min-w-0 space-y-1.5">

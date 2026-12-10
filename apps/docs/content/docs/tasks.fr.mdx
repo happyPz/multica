@@ -195,3 +195,19 @@ Tous les autres motifs d'échec (authentification, quota, configuration, modèle
 - [Daemon et runtimes](/daemon-runtimes) — sur quel ordinateur une exécution s'effectue.
 - [Assigner des tâches aux agents](/assigning-issues) — déclencher une exécution depuis une tâche.
 - [Mentionner des agents](/mentioning-agents) — ajouter des exigences dans les commentaires ou faire intervenir d'autres agents.
+
+## Fichiers du répertoire de travail
+
+Dans Desktop, le panneau **Fichiers** redimensionnable est indépendant et adjacent au contenu du ticket. Il charge automatiquement le répertoire local vérifié de la dernière exécution. Actualisez pour mettre à jour les 3 000 premiers éléments ; les aperçus de texte UTF-8 (256 Ko maximum) et d’images (8 Mo maximum) sont disponibles. Les répertoires distants ou indisponibles ne peuvent pas être consultés.
+
+Le bouton de dossier dans l’en-tête affiche ou masque les fichiers. Le bouton de la barre latérale existant affiche les propriétés dans la même zone redimensionnable.
+
+Recherchez par nom ou chemin, développez ou réduisez tous les dossiers, affichez les éléments dans le gestionnaire de fichiers et copiez les chemins complets ou relatifs. La barre d’outils ou le menu contextuel permettent de créer des fichiers et dossiers, de renommer un élément ou de le mettre à la corbeille après confirmation. Les fichiers existants ne sont pas écrasés.
+
+Cliquez sur un fichier pour ouvrir son aperçu dans le contenu principal du ticket. L’arborescence reste visible à droite. **Revenir au ticket** restaure la position de lecture.
+
+Markdown et MDX sont mis en forme, HTML est affiché en page statique, CSV et TSV en tableaux triables, et JSON, JSON Lines et YAML en arbres dépliables. Basculez entre **Aperçu** et **Source**. Le code bénéficie de la coloration syntaxique et des numéros de ligne. Les scripts, ressources externes et navigations HTML sont désactivés ; Markdown affiche uniquement les images matricielles intégrées.
+
+Les PDF, Word (.docx) et Excel (.xlsx) de 20 Mo maximum peuvent aussi être ouverts localement. PDF utilise le lecteur natif ; Word affiche le texte, la mise en forme de base, les tableaux et les images intégrées ; Excel affiche les valeurs enregistrées, plusieurs feuilles et des lignes paginées (5 000 lignes et 100 colonnes maximum par feuille). Les aperçus Office sont en lecture seule, sans macros ni recalcul des formules, et ne reproduisent pas exactement la mise en page Office. Les anciens formats .doc et .xls ne sont pas pris en charge.
+
+Les fichiers texte UTF-8 de 256 Ko maximum sont modifiables via **Modifier**. Le code bénéficie de la coloration syntaxique, des numéros de ligne, de la recherche/remplacement et de Ctrl+S (Cmd+S sur macOS). Les fichiers formatés proposent aussi une vue **Fractionner** en direct. Les brouillons non enregistrés restent en mémoire lors de la navigation et demandent confirmation avant abandon ou fermeture de la fenêtre. Une version plus récente sur le disque ne sera pas écrasée. PDF, DOCX et XLSX restent en lecture seule dans Multica et peuvent être ouverts localement.

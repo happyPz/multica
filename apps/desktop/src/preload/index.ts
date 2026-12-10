@@ -1,6 +1,7 @@
 import { contextBridge, ipcRenderer } from "electron";
 import { electronAPI } from "@electron-toolkit/preload";
 import type { RuntimeConfigResult } from "../shared/runtime-config";
+import type { TaskWorkdirRequest, TaskFilesResult, TaskFilePreview, TaskFileAction, TaskFileActionResult, TaskFileSaveResult } from "@multica/core/vcs";
 import type { FreezeBreadcrumb } from "../shared/freeze-breadcrumb";
 import type {
   ManualUpdateCheckResult,
@@ -371,6 +372,10 @@ const desktopAPI = {
   /** Validate that a path is an existing readable+writable directory. */
   validateLocalDirectory: (path: string) =>
     ipcRenderer.invoke("local-directory:validate", path),
+  openTaskFiles: (request: TaskWorkdirRequest): Promise<TaskFilesResult> => ipcRenderer.invoke("task-workdir:open", request),
+  readTaskFile: (session: string, path: string): Promise<TaskFilePreview> => ipcRenderer.invoke("task-workdir:read", session, path),
+  writeTaskFile: (session: string, path: string, revision: string, text: string): Promise<TaskFileSaveResult> => ipcRenderer.invoke("task-workdir:write", session, path, revision, text),
+  taskFileAction: (session: string, action: TaskFileAction): Promise<TaskFileActionResult> => ipcRenderer.invoke("task-workdir:action", session, action),
   /** Read every theme in the themes folder, and start watching it. */
   readThemeFolder: (): Promise<ThemeFolderSnapshot> =>
     ipcRenderer.invoke(THEME_FOLDER_READ_CHANNEL),

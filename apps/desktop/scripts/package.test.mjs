@@ -84,6 +84,14 @@ describe("normalizeGitVersion", () => {
   });
 });
 
+describe("independent release version", () => {
+  it("keeps desktop and bundled CLI on the same explicitly validated stable version", () => {
+    expect(deriveVersion(undefined, { MULTICA_BUILD_VERSION: "1.0.0" })).toBe("1.0.0");
+    expect(() => deriveVersion(undefined, { MULTICA_BUILD_VERSION: "v1.0.0" })).toThrow("stable semantic version");
+    expect(() => deriveVersion(undefined, { MULTICA_BUILD_VERSION: "1.0.0-dirty" })).toThrow("stable semantic version");
+  });
+});
+
 describe("DESCRIBE_ARGS", () => {
   it("passes the match pattern as one bare argv token, never a shell-quoted string", () => {
     // Windows cmd.exe does not strip POSIX single quotes. Keeping the pattern

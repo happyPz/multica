@@ -33,12 +33,19 @@ export async function validateRelease(tag, release, assets, readMetadata) {
   if (release.tag_name !== tag || release.draft || release.prerelease) {
     throw new Error("Promotion requires the matching published stable release");
   }
+  return validateReleaseAssets(tag, assets, readMetadata);
+}
+
+/** Validates complete metadata and CLI artifacts for the selected platforms. */
+export async function validateReleaseAssets(tag, assets, readMetadata, platforms = ["darwin", "linux", "windows"]) {
+  if (!platforms.length || platforms.some((name) => !["darwin", "linux", "windows"].includes(name))) throw new Error("Invalid release platform set");
+  stableVersion(tag);
   const version = tag.slice(1);
   const uploaded = new Map(assets.filter((asset) =>
     asset.state === "uploaded" && Number.isSafeInteger(asset.size) && asset.size > 0,
   ).map((asset) => [asset.name, asset]));
   const problems = [];
-  for (const [name, platform, arch, extension] of channels) {
+  for (const [name, platform, arch, extension] of channels.filter((entry) => platforms.includes(entry[1] === "mac" ? "darwin" : entry[1]))) {
     const asset = uploaded.get(name);
     if (!asset) { problems.push(`Missing ${name}`); continue; }
     // Authentication/transport failures are workflow errors, not incomplete
@@ -76,7 +83,7 @@ export async function validateRelease(tag, release, assets, readMetadata) {
     }
   }
   // Both naming schemes are consumed by shipped CLI clients/installers.
-  for (const os of ["darwin", "linux", "windows"]) {
+  for (const os of platforms) {
     for (const arch of ["amd64", "arm64"]) {
       const ext = os === "windows" ? "zip" : "tar.gz";
       for (const name of [`multica_${os}_${arch}.${ext}`, `multica-cli-${version}-${os}-${arch}.${ext}`]) {

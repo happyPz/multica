@@ -46,6 +46,7 @@ import {
   useUpdateIssueWorkflow,
   workflowMiddleKeys,
   workflowNextStatus,
+  workflowPreviousExecutionStatus,
 } from "@multica/core/issue-workflows";
 import { useActorName } from "@multica/core/workspace/hooks";
 import { projectListOptions } from "@multica/core/projects/queries";
@@ -287,7 +288,7 @@ export function WorkflowEditorPage({
   const flow = { steps: targetKeys.map((status_key) => ({ status_key, ...NO_HANDOFF })) };
   // The default next follows the whole draft, unsaved columns included —
   // the order the server resolves it in once the draft is saved.
-  const draftFlow = { steps: columns.map((c) => ({ status_key: columnKey(c), ...NO_HANDOFF })) };
+  const draftFlow = { steps: columns.map((c) => ({ status_key: columnKey(c), ...NO_HANDOFF, handler: draft.handoffs[c.id]?.handler ?? NO_HANDOFF.handler })) };
   const columnLabel = (key: string) => {
     if (!key) return "";
     const column = draft.middle.find((c) => c.id === key && "new_name" in c);
@@ -613,6 +614,7 @@ export function WorkflowEditorPage({
           handoff={draft.handoffs[current.id]}
           flow={flow}
           defaultNextLabel={columnLabel(workflowNextStatus(draftFlow, columnKey(current), catalog.categoryOf))}
+          defaultBackLabel={columnLabel(workflowPreviousExecutionStatus(draftFlow, columnKey(current), catalog.categoryOf))}
           canEdit={canEdit}
           statusOptions={middleIds.has(current.id) ? addable : null}
           onReplaceStatus={(key) => replaceStatus(current, key)}
@@ -832,6 +834,7 @@ function StepDetail({
   onPatch,
   onPreview,
   defaultNextLabel,
+  defaultBackLabel,
 }: {
   column: DraftColumn;
   off: boolean;
@@ -846,6 +849,7 @@ function StepDetail({
   onPreview?: () => void;
   /** The default next status's label, resolved over the whole draft. */
   defaultNextLabel: string;
+  defaultBackLabel: string;
 }) {
   const { t } = useT("issues");
   const wsId = useWorkspaceId();
@@ -938,6 +942,7 @@ function StepDetail({
               onPatch={onPatch}
               onPreview={onPreview}
               defaultNextLabel={defaultNextLabel}
+              defaultBackLabel={defaultBackLabel}
             />
           ) : (
             <p className="text-caption leading-5 text-muted-foreground">{t(($) => $.workflows.editor.no_handoff_step)}</p>

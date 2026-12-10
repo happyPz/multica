@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 // Wrapper around `electron-builder` that keeps the Desktop version in
 // lockstep with the CLI. Both are derived from `git describe --tags
 // --match 'v[0-9]*' --always --dirty` — the same source GoReleaser reads
@@ -154,7 +153,14 @@ export const DESCRIBE_ARGS = [
 // Exported (with an optional cwd) so tests can exercise the real describe
 // invocation against a throwaway repo, not just normalizeGitVersion in
 // isolation — the gap that let the Windows quoting regression through CI.
-export function deriveVersion(cwd) {
+export function deriveVersion(cwd, env = process.env) {
+  // The fork release workflow sets this from its validated stable tag, so
+  // generated build files cannot turn the release into a dirty prerelease.
+  if (env.MULTICA_BUILD_VERSION !== undefined) {
+    const version = env.MULTICA_BUILD_VERSION;
+    if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) throw new Error("MULTICA_BUILD_VERSION must be a stable semantic version");
+    return version;
+  }
   return normalizeGitVersion(git(DESCRIBE_ARGS, cwd));
 }
 
@@ -409,7 +415,7 @@ function main() {
   // Step 2: derive the version that should be written into the app.
   const version = deriveVersion();
   if (version) {
-    console.log(`[package] Desktop version → ${version} (from git describe)`);
+    console.log(`[package] Desktop version → ${version} (from release tag override or git describe)`);
   } else {
     console.warn(
       "[package] could not derive version from git; falling back to package.json",

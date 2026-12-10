@@ -7,6 +7,7 @@ import {
   issueStatusCategory,
 } from "@multica/core/issues";
 import { IssueFlowCard } from "../../workflows/issue-flow-card";
+import { WorkflowReviewActions } from "../../workflows/workflow-review-actions";
 import { IssueAppRequests } from "../../common/app-requests";
 import { useStatusLabel } from "../utils/status-label";
 import { activityLabels, latestSquadHandoffRound, type ActivityT } from "./activity-text";
@@ -24,6 +25,7 @@ import {
   AlertTriangle,
   CalendarClock,
   FolderKanban,
+  FolderOpen,
   CalendarDays,
   ChevronDown,
   ChevronLeft,
@@ -226,6 +228,11 @@ import { useShowInSidebar } from "../../layout/panels/show-in-sidebar";
 import { ProgressRing } from "./progress-ring";
 import { IssueSidebarAddRow, useIssueSidebarAddables, type IssueSidebarAddable } from "./issue-sidebar-add-row";
 import { IssueSidebarFooter } from "./issue-sidebar-footer";
+import { WorkdirPane } from "./workdir-pane";
+import { WorkdirFileViewer, type OpenedTaskFile } from "./workdir-file-viewer";
+import { confirmWorkdirDiscard } from "./workdir-drafts";
+import { resolveWorkdirCopyTarget, resolveWorkdirTask } from "@multica/core/issues";
+import { isDesktopShell } from "../../platform/local-directory";
 import { SystemWakeupChips } from "./system-wakeup-chip";
 import { matchesPinyin } from "../../editor/extensions/pinyin-match";
 import { MetadataSection } from "./metadata-section";
@@ -1293,9 +1300,15 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   });
   const sidebarRef = usePanelRef();
   const isMobile = useIsMobile();
+  const hasWorkdirPane = !guest && !isMobile && !isPeek && isDesktopShell();
+  const [rightPaneMode, setRightPaneMode] = useState<"files" | "properties">("files");
+  const showWorkdir = hasWorkdirPane && rightPaneMode === "files";
+  // Files and properties are two independent views of one resizable right
+  // region. Avoid squeezing the issue between two simultaneous sidebars.
+  const rightPaneLayout = hasWorkdirPane && defaultLayout?.sidebar === 0 ? undefined : defaultLayout;
   const desktopSidebarInitialOpen = getAnimatedRightSidebarInitialOpen(
-    defaultSidebarOpen,
-    defaultLayout,
+    hasWorkdirPane || defaultSidebarOpen,
+    rightPaneLayout,
   );
   const {
     open: desktopSidebarOpen,
@@ -1311,7 +1324,8 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
       setMobileSidebarOpen(false);
     }
   }, [isMobile]);
-  const sidebarOpen = isMobile ? mobileSidebarOpen : desktopSidebarOpen;
+  const sidebarOpen = isMobile ? mobileSidebarOpen : desktopSidebarOpen && !showWorkdir;
+  const filesOpen = showWorkdir && desktopSidebarOpen;
   const [propertiesOpen, setPropertiesOpen] = useState(true);
   const [parentIssueOpen, setParentIssueOpen] = useState(true);
   // An empty section the reader picked from the add row, shown until its form closes.
@@ -1740,6 +1754,22 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
   } = useIssueTimeline(id, user?.id, activeDeliverableJump?.commentId);
 
   const { data: commentTasks, isLoading: commentTasksLoading } = useQuery({ ...issueTasksOptions(id), enabled: !guest });
+  const workdir = hasWorkdirPane ? resolveWorkdirCopyTarget(commentTasks) : undefined;
+  const workdirTask = hasWorkdirPane ? resolveWorkdirTask(commentTasks) : undefined;
+  const workdirScope = `${user?.id ?? ""}:${wsId}:${id}:${workdirTask?.id ?? ""}:${workdir?.path ?? ""}`;
+  const [openedWorkdir, setOpenedWorkdir] = useState<{ scope: string; file: OpenedTaskFile } | null>(null);
+  const activeWorkdirFile = hasWorkdirPane && openedWorkdir?.scope === workdirScope ? openedWorkdir.file : undefined;
+  useEffect(() => { setOpenedWorkdir((current) => current && current.scope !== workdirScope ? null : current); }, [workdirScope]);
+  const openWorkdirFile = useCallback((file: OpenedTaskFile) => {
+    if (activeWorkdirFile && activeWorkdirFile.path !== file.path && !confirmWorkdirDiscard(workdirScope, activeWorkdirFile.path, t(($) => $.workdir_files.discard_confirmation))) return false;
+    setOpenedWorkdir({ scope: workdirScope, file });
+    return true;
+  }, [workdirScope, activeWorkdirFile, t]);
+  const closeWorkdirFile = useCallback(() => {
+    if (activeWorkdirFile && !confirmWorkdirDiscard(workdirScope, activeWorkdirFile.path, t(($) => $.workdir_files.discard_confirmation))) return false;
+    setOpenedWorkdir((current) => current?.scope === workdirScope ? null : current);
+    return true;
+  }, [workdirScope, activeWorkdirFile, t]);
   const handoffRound = useMemo(() => latestSquadHandoffRound(timeline), [timeline]);
   // Only a landing on data already in hand is worth holding the chrome for;
   // while the timeline is still on its way, the chrome renders in the wait.
@@ -3301,13 +3331,33 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
 
     const panel = sidebarRef.current;
     if (!panel) return;
+    if (hasWorkdirPane && rightPaneMode === "files") {
+      setRightPaneMode("properties");
+      if (panel.isCollapsed()) {
+        beginDesktopSidebarToggle(true);
+        window.requestAnimationFrame(() => panel.expand());
+      }
+      return;
+    }
     const nextOpen = panel.isCollapsed();
     beginDesktopSidebarToggle(nextOpen);
     window.requestAnimationFrame(() => {
       if (nextOpen) panel.expand();
       else panel.collapse();
     });
-  }, [beginDesktopSidebarToggle, isMobile, sidebarRef]);
+  }, [beginDesktopSidebarToggle, hasWorkdirPane, isMobile, rightPaneMode, sidebarRef]);
+
+  const handleToggleFiles = useCallback(() => {
+    const panel = sidebarRef.current;
+    if (!panel || !hasWorkdirPane) return;
+    if (rightPaneMode !== "files") {
+      setRightPaneMode("files");
+      if (!panel.isCollapsed()) return;
+    }
+    const nextOpen = panel.isCollapsed();
+    beginDesktopSidebarToggle(nextOpen);
+    window.requestAnimationFrame(() => nextOpen ? panel.expand() : panel.collapse());
+  }, [beginDesktopSidebarToggle, hasWorkdirPane, rightPaneMode, sidebarRef]);
 
   useRightSidebarShortcut(rightSidebarShortcutTargetRef, handleToggleSidebar);
 
@@ -3989,7 +4039,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             thread rail's right-edge strip, so an open find bar can't cover
             the topmost ticks. */}
         <AnimatePresence initial={false}>
-          {find.open && (
+          {find.open && !activeWorkdirFile && (
             <FindBar
               key="find-bar"
               find={find}
@@ -4086,6 +4136,18 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
                 </IconButton>
               }
             />}
+            {hasWorkdirPane && (
+              <IconButton
+                label={t(($) => $.workdir_files.title)}
+                tooltipSide="bottom"
+                variant={filesOpen ? "secondary" : "ghost"}
+                className={filesOpen ? "" : "text-muted-foreground"}
+                aria-pressed={filesOpen}
+                onClick={handleToggleFiles}
+              >
+                <FolderOpen />
+              </IconButton>
+            )}
             {isPeek ? (
               trailingActions
             ) : (
@@ -4112,6 +4174,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             nothing and render unchanged. */}
         <div
           ref={attachScrollContainer}
+          inert={!!activeWorkdirFile}
           data-tab-scroll-root={isPeek ? undefined : scrollContainerKey}
           className="@container relative flex-1 overflow-y-auto [scrollbar-gutter:stable_both-edges]"
           onContextMenu={pageMenu.onContextMenu}
@@ -4912,6 +4975,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             {stickyComposer && (
               <ComposerDock className="bottom-full mb-3" inboxBar={inboxBar} jump={jumpToLatestButton} />
             )}
+            {!guest && !landingChromeHeld && issue && user?.id && <WorkflowReviewActions key={issue.id} issue={issue} workspaceId={wsId} reviewerId={user.id} />}
             {!landingChromeHeld && (
               <CommentInput
                 key={id}
@@ -4941,7 +5005,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             the resize handle's 4px drag strip at the panel edge. Hover
             opens the outline; clicking jumps to a section or comment. Hidden on mobile: no
             hover, and the gutter is too tight. */}
-        {!isMobile && !isPeek && !landingChromeHeld && (
+        {!isMobile && !isPeek && !landingChromeHeld && !activeWorkdirFile && (
           <ThreadMinimap
             threads={minimapThreads}
             description={{
@@ -4962,6 +5026,7 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
             className="absolute bottom-0 right-3 top-12"
           />
         )}
+        {activeWorkdirFile && <WorkdirFileViewer key={`${activeWorkdirFile.session}:${activeWorkdirFile.path}`} file={activeWorkdirFile} scope={workdirScope} onClose={closeWorkdirFile} />}
       </div>
     </CurrentIssueRenderContextProvider>
   );
@@ -5026,8 +5091,8 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
     );
   }
 
-  return withPreview(
-    <ResizablePanelGroup orientation="horizontal" className="flex-1 min-h-0" defaultLayout={defaultLayout} onLayoutChanged={onLayoutChanged}>
+  const issueLayout = (
+    <ResizablePanelGroup orientation="horizontal" className="flex-1 min-h-0" defaultLayout={rightPaneLayout} onLayoutChanged={onLayoutChanged}>
       <ResizablePanel id="content" minSize="50%">
         {detailContent}
       </ResizablePanel>
@@ -5036,9 +5101,9 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
         id="sidebar"
         {...rightSidebarPanelMotionProps}
         data-right-sidebar-motion={desktopSidebarMotionEnabled ? "enabled" : undefined}
-        defaultSize={desktopSidebarOpen ? 320 : 0}
+        defaultSize={desktopSidebarOpen ? (hasWorkdirPane ? 360 : 320) : 0}
         minSize={260}
-        maxSize={420}
+        maxSize={hasWorkdirPane ? 800 : 420}
         collapsible
         groupResizeBehavior="preserve-pixel-size"
         panelRef={sidebarRef}
@@ -5047,12 +5112,13 @@ export function IssueDetail({ issueId, onDelete, inbox, defaultSidebarOpen = tru
         {/* Sections inset their own bodies and rows, so the panel itself only
             needs a narrow gutter. pt-2.5 centres the first 28px section
             header on the 48px page header beside it. */}
-        <AnimatedRightSidebar open={desktopSidebarVisualOpen} motionEnabled={desktopSidebarMotionEnabled} contentClassName="px-2 pt-2.5 pb-4">
-          {sidebarContent}
+        <AnimatedRightSidebar open={desktopSidebarVisualOpen} motionEnabled={desktopSidebarMotionEnabled} contentClassName={showWorkdir ? "h-full" : "px-2 pt-2.5 pb-4"}>
+          {showWorkdir ? <WorkdirPane key={`${issue.id}:${workdirTask?.id ?? ""}:${workdir?.path ?? ""}`} workspaceId={wsId ?? ""} issueId={issue.id} taskId={workdirTask?.id} path={workdir?.path} relativePath={workdir?.relativePath} openedFile={activeWorkdirFile} onOpenFile={openWorkdirFile} onCloseFile={closeWorkdirFile} /> : sidebarContent}
         </AnimatedRightSidebar>
       </ResizablePanel>
-    </ResizablePanelGroup>,
+    </ResizablePanelGroup>
   );
+  return withPreview(issueLayout);
 }
 
 /**

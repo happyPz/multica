@@ -22,6 +22,7 @@ import {
 } from "@multica/ui/components/ui/dropdown-menu";
 import { cn } from "@multica/ui/lib/utils";
 import { useT } from "../../i18n";
+import { buildFileTree, type FileTreeNode } from "../../editor/utils/file-tree";
 import { shouldOpenRowMenu, useRowMenu } from "../../common/point-menu";
 import { DeferredTooltip } from "@multica/ui/components/common/deferred-tooltip";
 
@@ -42,61 +43,6 @@ export interface FileTreeActions {
   onDelete: (path: string) => void;
   /** Path that owns the skill's primary content and cannot be moved or removed. */
   reservedPath: string;
-}
-
-// Tree data structures
-
-interface FileTreeNode {
-  name: string;
-  path: string;
-  isDirectory: boolean;
-  children: FileTreeNode[];
-}
-
-function buildTree(filePaths: string[]): FileTreeNode[] {
-  const root: FileTreeNode[] = [];
-
-  for (const filePath of filePaths) {
-    const parts = filePath.split("/");
-    let current = root;
-
-    for (let i = 0; i < parts.length; i++) {
-      const name = parts[i]!;
-      const isLast = i === parts.length - 1;
-      const path = parts.slice(0, i + 1).join("/");
-
-      let existing = current.find((n) => n.name === name);
-
-      if (!existing) {
-        existing = {
-          name,
-          path,
-          isDirectory: !isLast,
-          children: [],
-        };
-        current.push(existing);
-      }
-
-      if (!isLast) {
-        current = existing.children;
-      }
-    }
-  }
-
-  function sortNodes(nodes: FileTreeNode[]): FileTreeNode[] {
-    nodes.sort((a, b) => {
-      if (a.path === "SKILL.md") return -1;
-      if (b.path === "SKILL.md") return 1;
-      if (a.isDirectory !== b.isDirectory) return a.isDirectory ? -1 : 1;
-      return a.name.localeCompare(b.name);
-    });
-    for (const node of nodes) {
-      if (node.isDirectory) sortNodes(node.children);
-    }
-    return nodes;
-  }
-
-  return sortNodes(root);
 }
 
 function getFileIcon(name: string) {
@@ -359,7 +305,7 @@ export function FileTree({
   actions?: FileTreeActions;
 }) {
   const { t } = useT("skills");
-  const tree = buildTree(filePaths);
+  const tree = buildFileTree(filePaths, { pinnedPath: "SKILL.md" });
 
   if (tree.length === 0) {
     return (

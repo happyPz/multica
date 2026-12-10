@@ -84,6 +84,9 @@ catalogs:
     eslint-plugin-i18next:
       specifier: ^6.1.4
       version: 6.1.4
+    fflate:
+      specifier: ^0.8.4
+      version: 0.8.4
     fumadocs-core:
       specifier: ^16.17.8
       version: 16.17.8
@@ -1345,6 +1348,9 @@ importers:
       cmdk:
         specifier: 'catalog:'
         version: 1.1.1(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.3(react@19.2.3))(react@19.2.3)
+      fflate:
+        specifier: 'catalog:'
+        version: 0.8.4
       hast-util-to-html:
         specifier: ^9.0.5
         version: 9.0.5
@@ -8071,6 +8077,9 @@ packages:
 
   fflate@0.4.8:
     resolution: {integrity: sha512-FJqqoDBR00Mdj9ppamLa/Y7vxm+PRmNWA67N846RvsoYVMKB4q3y/de5PA7gUmRMYK/8CMz2GDZQmCRN1wBcWA==}
+
+  fflate@0.8.4:
+    resolution: {integrity: sha512-31zLjOeUJqsPvFbeH42HtJbWsD1yuoqmx8qkBr34rC7FbWbN8R8wdFydoXLcT2zM+LjOdXZxUQ6e7lcub5vuoQ==}
 
   figures@6.1.0:
     resolution: {integrity: sha512-d+l3qxjSesT4V7v2fh+QnmFnUWv9lSpjarhShNTgBOfA0ttejbQUAlHLitbjkoRiDulW0OPoQPYIGhIC8ohejg==}
@@ -19676,6 +19685,8 @@ snapshots:
   fetch-nodeshim@0.4.10: {}
 
   fflate@0.4.8: {}
+
+  fflate@0.8.4: {}
 
   figures@6.1.0:
     dependencies:

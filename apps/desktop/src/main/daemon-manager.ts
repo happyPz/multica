@@ -29,6 +29,7 @@ import type {
   StorageFetchResult,
   StorageReport,
 } from "../shared/daemon-types";
+import type { TaskWorkdirRequest } from "@multica/core/vcs";
 import { daemonStatusAlive } from "../shared/daemon-types";
 import { ensureManagedCli, managedCliPath } from "./cli-bootstrap";
 import { decideVersionAction } from "./version-decision";
@@ -514,6 +515,41 @@ async function readProfileConfig(
   } catch {
     return {};
   }
+}
+
+/** The managed root comes from the local Desktop-owned daemon profile, never from a renderer. */
+export async function managedTaskWorkspacesRoot(): Promise<string | null> {
+  const active = await ensureActiveProfile();
+  if (!active) return null;
+  const cfg = await readProfileConfig(active.name);
+  const configured = cfg.workspaces_root;
+  if (typeof configured === "string" && configured && isAbsolute(configured)) return configured;
+  const fromEnv = process.env.MULTICA_WORKSPACES_ROOT;
+  if (typeof fromEnv === "string" && isAbsolute(fromEnv)) return fromEnv;
+  return join(homedir(), `multica_workspaces_${active.name}`);
+}
+
+/** Verify a path against the signed-in profile's authoritative task record. */
+export async function verifyReportedTaskWorkdir(request: TaskWorkdirRequest): Promise<boolean> {
+  const active = await ensureActiveProfile();
+  if (!active || !targetApiBaseUrl) return false;
+  const cfg = await readProfileConfig(active.name);
+  if (typeof cfg.token !== "string" || !cfg.token || cfg.server_url !== targetApiBaseUrl) return false;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 8_000);
+  try {
+    const url = `${targetApiBaseUrl.replace(/\/+$/, "")}/api/issues/${encodeURIComponent(request.issueId)}/task-runs`;
+    const response = await net.fetch(url, { headers: { Authorization: `Bearer ${cfg.token}`, "X-Workspace-ID": request.workspaceId }, signal: controller.signal, redirect: "error" });
+    if (!response.ok) return false;
+    const tasks: unknown = await response.json();
+    if (!Array.isArray(tasks)) return false;
+    return tasks.some((task) => {
+      if (!task || typeof task !== "object" || task.id !== request.taskId || task.issue_id !== request.issueId) return false;
+      const path = ["completed", "failed", "cancelled"].includes(task.status) && typeof task.durable_work_dir === "string" && task.durable_work_dir.trim() ? task.durable_work_dir : task.work_dir;
+      return typeof path === "string" && isAbsolute(path) && relative(path, request.path) === "";
+    });
+  } catch { return false; }
+  finally { clearTimeout(timer); }
 }
 
 async function writeProfileConfig(

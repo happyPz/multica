@@ -1,0 +1,35 @@
+﻿/* Use the existing code block's font, colors and token highlights. The
+   gutter and raw block share a line height and scroll container. */
+.file-source-editor {
+  --code-block-background: transparent;
+  --code-block-padding: 0;
+  --code-block-radius: 0;
+  --code-block-line-height: 1.6;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--text-label);
+  line-height: 1.6;
+}
+.file-source-gutter {
+  white-space: pre;
+  padding: 12px 10px;
+  min-height: 100%;
+  user-select: none;
+  font-variant-numeric: tabular-nums;
+}
+.file-source-editor .file-source-content .tiptap {
+  min-height: 100%;
+  padding: 12px;
+  outline: none;
+}
+.file-source-editor .file-source-content pre {
+  margin: 0;
+  white-space: pre;
+  overflow: visible;
+  min-height: 1.6em;
+  tab-size: 4;
+}
+.file-source-editor .file-source-content pre code {
+  font-size: inherit;
+  line-height: inherit;
+  white-space: inherit;
+}
