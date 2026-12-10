@@ -1021,6 +1021,49 @@
     }
   },
   "notifications": {
+    "welink": {
+      "title": "WeLink 알림",
+      "description": "데스크톱 앱이 실행되는 동안 새 받은 편지함 알림을 WeLink 그룹에 전달합니다. 작업 공간 정보를 볼 권한이 있는 그룹을 사용하세요.",
+      "enabled": "전달 활성화",
+      "enabled_hint": "시스템 알림 및 창 포커스와 별개입니다. 저장하면 적용됩니다.",
+      "webhook": "WeLink Webhook URL",
+      "placeholder": "봇의 Webhook URL을 붙여넣기",
+      "configured": "암호화 저장됨 (붙여넣어 교체)",
+      "secret_hint": "이 기기에만 암호화하여 저장합니다. standard 채널의 WeLink 봇을 사용하세요.",
+      "groups_title": "전달할 받은 편지함 이벤트",
+      "groups": {
+        "action": "내 조치 또는 검토 필요",
+        "assignments": "업무 할당",
+        "failures": "에이전트 또는 작업 실패",
+        "comments": "댓글 및 멘션",
+        "status": "상태 변경 및 완료",
+        "other": "기타 이벤트"
+      },
+      "body": "메시지 본문 포함",
+      "body_hint": "기본값은 꺼짐입니다. 제목과 링크도 전송되므로 그룹의 접근 권한을 확인하세요.",
+      "loading": "로컬 설정 불러오는 중…",
+      "retry": "다시 시도",
+      "save": "설정 저장",
+      "test": "테스트 메시지 보내기",
+      "remove": "Webhook 제거",
+      "saved": "WeLink 설정이 저장되었습니다",
+      "removed": "WeLink Webhook이 제거되었습니다",
+      "test_success": "WeLink가 테스트 메시지를 수락했습니다",
+      "last": "최근 전송: {{status}} · {{time}}",
+      "results": {
+        "sent": "수락됨",
+        "failed": "실패",
+        "unconfirmed": "미확인",
+        "limited": "속도 제한"
+      },
+      "errors": {
+        "invalid": "유효한 standard WeLink Webhook을 입력하고 활성화할 때 이벤트를 선택하세요.",
+        "unavailable": "로컬 보안 저장소 또는 활성 세션을 사용할 수 없습니다.",
+        "failed": "WeLink 작업에 실패했습니다. 설정과 연결을 확인하세요.",
+        "unconfirmed": "전송을 확인할 수 없습니다. 다시 시도하기 전에 WeLink 그룹을 확인하세요.",
+        "limited": "요청이 너무 많습니다. 잠시 후 다시 시도하세요."
+      }
+    },
     "title": "인박스",
     "description": "'작업' 사이드바의 인박스에 들어올 이벤트를 고릅니다. 끈 이벤트는 알림을 만들지 않으며, 다시 켜도 놓친 알림은 돌아오지 않습니다.",
     "categories": {

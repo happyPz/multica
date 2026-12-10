@@ -1031,6 +1031,49 @@
     }
   },
   "notifications": {
+    "welink": {
+      "title": "WeLink notifications",
+      "description": "Forward your new inbox notifications to a WeLink group while this desktop app is running. Only use a group authorized to see this workspace’s information.",
+      "enabled": "Enable forwarding",
+      "enabled_hint": "Independent of desktop banners and window focus. Save to apply.",
+      "webhook": "WeLink webhook URL",
+      "placeholder": "Paste the robot webhook URL",
+      "configured": "Saved securely (paste to replace)",
+      "secret_hint": "Stored encrypted on this device only; never synced to the workspace. Use a standard-channel WeLink robot.",
+      "groups_title": "Forward these inbox events",
+      "groups": {
+        "action": "Needs my action / review",
+        "assignments": "Assignments",
+        "failures": "Agent or task failures",
+        "comments": "Comments and mentions",
+        "status": "Status changes and completion",
+        "other": "Other inbox events"
+      },
+      "body": "Include message body",
+      "body_hint": "Off by default. Titles and links are still sent; check the group’s access.",
+      "loading": "Loading local settings...",
+      "retry": "Retry",
+      "save": "Save settings",
+      "test": "Send test message",
+      "remove": "Remove webhook",
+      "saved": "WeLink settings saved",
+      "removed": "WeLink webhook removed",
+      "test_success": "WeLink accepted the test message",
+      "last": "Last delivery: {{status}} · {{time}}",
+      "results": {
+        "sent": "Accepted",
+        "failed": "Failed",
+        "unconfirmed": "Unconfirmed",
+        "limited": "Rate limited"
+      },
+      "errors": {
+        "invalid": "Enter a valid standard WeLink webhook and select events when enabled.",
+        "unavailable": "Local secure storage or the active session is unavailable.",
+        "failed": "WeLink operation failed. Check your settings and connectivity.",
+        "unconfirmed": "Delivery could not be confirmed. Check the WeLink group before retrying.",
+        "limited": "Too many requests. Wait a moment before retrying."
+      }
+    },
     "title": "Inbox",
     "description": "Choose which events reach the Inbox in the Work sidebar. A turned-off event creates no notification, and turning it back on doesn't bring back what you missed.",
     "categories": {

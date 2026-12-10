@@ -1031,6 +1031,49 @@
     }
   },
   "notifications": {
+    "welink": {
+      "title": "Notificações WeLink",
+      "description": "Encaminhe novas notificações da sua caixa de entrada a um grupo WeLink enquanto o aplicativo de desktop estiver ativo. Use um grupo autorizado a acessar este espaço.",
+      "enabled": "Ativar encaminhamento",
+      "enabled_hint": "Independente dos avisos do sistema. Salve para aplicar.",
+      "webhook": "URL do webhook WeLink",
+      "placeholder": "Cole a URL do webhook do robô",
+      "configured": "Salvo com segurança (cole para substituir)",
+      "secret_hint": "Criptografado somente neste dispositivo. Use um robô WeLink do canal standard.",
+      "groups_title": "Encaminhar estes eventos",
+      "groups": {
+        "action": "Requer minha ação ou revisão",
+        "assignments": "Atribuições",
+        "failures": "Falhas de agentes ou tarefas",
+        "comments": "Comentários e menções",
+        "status": "Mudanças de status e conclusão",
+        "other": "Outros eventos"
+      },
+      "body": "Incluir corpo da mensagem",
+      "body_hint": "Desativado por padrão. Títulos e links ainda serão enviados; confira o acesso do grupo.",
+      "loading": "Carregando configurações locais…",
+      "retry": "Tentar novamente",
+      "save": "Salvar configurações",
+      "test": "Enviar mensagem de teste",
+      "remove": "Remover webhook",
+      "saved": "Configurações WeLink salvas",
+      "removed": "Webhook WeLink removido",
+      "test_success": "WeLink aceitou a mensagem de teste",
+      "last": "Último envio: {{status}} · {{time}}",
+      "results": {
+        "sent": "Aceito",
+        "failed": "Falhou",
+        "unconfirmed": "Não confirmado",
+        "limited": "Limite de frequência"
+      },
+      "errors": {
+        "invalid": "Insira um webhook WeLink standard válido e selecione eventos ao ativar.",
+        "unavailable": "Armazenamento seguro local ou sessão ativa indisponível.",
+        "failed": "A operação WeLink falhou. Verifique as configurações e a conexão.",
+        "unconfirmed": "Não foi possível confirmar a entrega. Confira o grupo antes de tentar novamente.",
+        "limited": "Muitas solicitações. Aguarde um momento."
+      }
+    },
     "title": "Caixa de entrada",
     "description": "Escolha quais eventos chegam à Caixa de entrada na barra lateral Trabalho. Um evento desativado não cria notificação, e reativá-lo não recupera o que você perdeu.",
     "categories": {

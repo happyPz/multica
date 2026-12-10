@@ -1021,6 +1021,49 @@
     }
   },
   "notifications": {
+    "welink": {
+      "title": "WeLink 通知",
+      "description": "デスクトップアプリの実行中に新しい受信トレイ通知を WeLink グループへ転送します。ワークスペースの情報を閲覧できるグループを指定してください。",
+      "enabled": "転送を有効にする",
+      "enabled_hint": "システム通知やウィンドウのフォーカスとは独立しています。保存すると反映されます。",
+      "webhook": "WeLink Webhook URL",
+      "placeholder": "ボットの Webhook URL を貼り付け",
+      "configured": "暗号化して保存済み（貼り付けて置換）",
+      "secret_hint": "この端末にのみ暗号化して保存します。standard チャネルの WeLink ボットを使用してください。",
+      "groups_title": "転送する受信トレイイベント",
+      "groups": {
+        "action": "対応・レビューが必要",
+        "assignments": "担当者の割り当て",
+        "failures": "エージェント・タスクの失敗",
+        "comments": "コメントとメンション",
+        "status": "状態変更と完了",
+        "other": "その他のイベント"
+      },
+      "body": "メッセージ本文を含める",
+      "body_hint": "既定ではオフです。タイトルとリンクは送信されるため、グループの閲覧権限を確認してください。",
+      "loading": "ローカル設定を読み込み中…",
+      "retry": "再試行",
+      "save": "設定を保存",
+      "test": "テストメッセージを送信",
+      "remove": "Webhook を削除",
+      "saved": "WeLink 設定を保存しました",
+      "removed": "WeLink Webhook を削除しました",
+      "test_success": "WeLink がテストメッセージを受け付けました",
+      "last": "最新の送信: {{status}} · {{time}}",
+      "results": {
+        "sent": "受付済み",
+        "failed": "失敗",
+        "unconfirmed": "未確認",
+        "limited": "頻度制限"
+      },
+      "errors": {
+        "invalid": "有効な standard WeLink Webhook URL を入力し、有効時はイベントを選択してください。",
+        "unavailable": "安全なローカルストレージまたはログインセッションを利用できません。",
+        "failed": "WeLink の操作に失敗しました。設定と接続を確認してください。",
+        "unconfirmed": "送信を確認できませんでした。再試行する前に WeLink グループを確認してください。",
+        "limited": "リクエストが多すぎます。しばらくしてから再試行してください。"
+      }
+    },
     "title": "インボックス",
     "description": "「作業」サイドバーのインボックスに届くイベントを選びます。オフにしたイベントは通知を作らず、オンに戻しても見逃した通知は戻りません。",
     "categories": {

@@ -5,8 +5,10 @@ import {
   dialog,
   ipcMain,
   nativeImage,
+  net,
   nativeTheme,
   Notification,
+  safeStorage,
   screen,
 } from "electron";
 import { homedir } from "os";
@@ -27,6 +29,8 @@ import {
 import { setupLocalDirectory } from "./local-directory";
 import { resolveTaskWorkdir, setupTaskWorkdir } from "./task-workdir";
 import { setupThemeFolder } from "./theme-folder";
+import { WeLinkForwarder, validWeLinkNotice, validWeLinkScope } from "./welink-forwarder";
+import type { WeLinkScope } from "@multica/core/platform/welink-notification";
 import { setupVoiceInput } from "./voice";
 import { configureLinuxFileDialogs } from "./linux-file-dialog";
 import { openExternalSafely, downloadURLSafely } from "./external-url";
@@ -1247,6 +1251,39 @@ if (!gotTheLock) {
     // Main owns foreground detection and item-level dedupe. Every renderer
     // has its own WebSocket and `document.hasFocus()` only describes that one
     // window, so renderer-only gating can emit N duplicate system banners.
+    // External notification forwarding is independent of OS banner focus/mute.
+    // Only the active authenticated account's own trusted renderer may use it.
+    if (runtimeConfigResult.ok) {
+      const forwarder = new WeLinkForwarder(
+        join(app.getPath("userData"), "welink-notifications"),
+        runtimeConfigResult.config.apiUrl,
+        runtimeConfigResult.config.appUrl,
+        {
+          available: () => safeStorage.isEncryptionAvailable() &&
+            (process.platform !== "linux" || safeStorage.getSelectedStorageBackend() !== "basic_text"),
+          encrypt: (value) => safeStorage.encryptString(value),
+          decrypt: (value) => safeStorage.decryptString(value),
+        },
+        (url, init) => net.fetch(url, init), Date.now, () => getEffectiveDialogLocale(() => app.getLocale()),
+      );
+      const allowed = (event: Electron.IpcMainInvokeEvent | Electron.IpcMainEvent, scope: unknown, settings = false): scope is WeLinkScope => {
+        const window = BrowserWindow.fromWebContents(event.sender);
+        return !!window && event.senderFrame === event.sender.mainFrame &&
+          (mainWindows.has(window) || (!settings && issueWindows.has(window))) &&
+          validWeLinkScope(scope) && authSessionCoordinator.isCurrentUser(window, scope.userId);
+      };
+      ipcMain.handle("welink:get", (event, scope: unknown) => allowed(event, scope, true) ? forwarder.get(scope) : { ok: false, reason: "unavailable" });
+      ipcMain.handle("welink:save", (event, scope: unknown, input: unknown) => allowed(event, scope, true) ? forwarder.save(scope, input) : { ok: false, reason: "unavailable" });
+      ipcMain.handle("welink:remove", (event, scope: unknown) => allowed(event, scope, true) ? forwarder.remove(scope) : { ok: false, reason: "unavailable" });
+      ipcMain.handle("welink:test", (event, scope: unknown) => allowed(event, scope, true) ? forwarder.test(scope) : { ok: false, reason: "unavailable" });
+      ipcMain.on("welink:notify", (event, notice: unknown) => {
+        if (!validWeLinkNotice(notice) || !allowed(event, notice)) return;
+        const window = BrowserWindow.fromWebContents(event.sender);
+        const generation = authSessionGeneration;
+        void forwarder.notify(notice, () => !!window && !window.isDestroyed() &&
+          generation === authSessionGeneration && authSessionCoordinator.isCurrentUser(window, notice.userId));
+      });
+    }
     ipcMain.on("notification:show", (event, value: unknown) => {
       const sourceWindow = BrowserWindow.fromWebContents(event.sender);
       if (!sourceWindow) return;

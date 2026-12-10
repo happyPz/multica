@@ -7,7 +7,7 @@
     "edit": "Edit",
     "split": "Split",
     "unsaved": "Unsaved changes",
-    "saving": "Saving…",
+    "saving": "Saving...",
     "saved": "File saved.",
     "save_failed": "Could not save the file.",
     "save_conflict": "This file changed on disk. Your draft is preserved. Copy your changes or discard and reopen the file before saving.",

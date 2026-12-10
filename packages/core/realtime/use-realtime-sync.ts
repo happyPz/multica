@@ -74,6 +74,7 @@ import {
   markForCoalescedRefresh,
   onCoalescedRefreshFocusChange,
 } from "./coalesced-refresh";
+import { weLinkDesktopAPI, weLinkNotice } from "../platform/welink-notification";
 import { onInboxNew, onInboxInvalidate, onInboxIssueStatusChanged, onInboxIssueDeleted, onInboxSummaryInvalidate } from "../inbox/ws-updaters";
 import { noteInboxAutoArchive } from "../inbox/auto-archive";
 import {
@@ -1454,6 +1455,17 @@ export function useRealtimeSync(
     const unsubInboxNew = ws.on("inbox:new", async (p) => {
       const { item } = p as InboxNewPayload;
       if (!item) return;
+      // Unlike OS banners, a configured external channel also forwards while
+      // the user is actively looking at Multica. Only live inbox events.
+      const bridge = weLinkDesktopAPI();
+      const userId = authStore.getState().user?.id;
+      if (bridge && userId && item.recipient_type === "member" && item.recipient_id === userId) {
+        void resolveInboxSourceSlug(qc, item.workspace_id).then((slug) => {
+          if (authStore.getState().user?.id !== userId) return;
+          const notice = weLinkNotice(item, userId, slug ?? "");
+          if (notice) bridge.notify(notice);
+        }).catch(() => { /* external delivery must never interrupt the inbox */ });
+      }
       await handleInboxNew(qc, item);
     });
 

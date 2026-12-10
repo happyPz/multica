@@ -1031,6 +1031,49 @@
     }
   },
   "notifications": {
+    "welink": {
+      "title": "Notifications WeLink",
+      "description": "Transférez vos nouvelles notifications à un groupe WeLink lorsque l’application de bureau est active. Utilisez un groupe autorisé à consulter cet espace.",
+      "enabled": "Activer le transfert",
+      "enabled_hint": "Indépendant des notifications système. Enregistrez pour appliquer.",
+      "webhook": "URL du webhook WeLink",
+      "placeholder": "Collez l’URL du webhook du robot",
+      "configured": "Enregistré de façon sécurisée (coller pour remplacer)",
+      "secret_hint": "Chiffré uniquement sur cet appareil. Utilisez un robot WeLink du canal standard.",
+      "groups_title": "Transférer ces événements",
+      "groups": {
+        "action": "Action ou validation requise",
+        "assignments": "Attributions",
+        "failures": "Échecs d’agents ou de tâches",
+        "comments": "Commentaires et mentions",
+        "status": "Changements de statut et achèvement",
+        "other": "Autres événements"
+      },
+      "body": "Inclure le corps du message",
+      "body_hint": "Désactivé par défaut. Les titres et liens sont envoyés ; vérifiez les accès du groupe.",
+      "loading": "Chargement des paramètres locaux…",
+      "retry": "Réessayer",
+      "save": "Enregistrer",
+      "test": "Envoyer un message de test",
+      "remove": "Supprimer le webhook",
+      "saved": "Paramètres WeLink enregistrés",
+      "removed": "Webhook WeLink supprimé",
+      "test_success": "WeLink a accepté le message de test",
+      "last": "Dernier envoi : {{status}} · {{time}}",
+      "results": {
+        "sent": "Accepté",
+        "failed": "Échec",
+        "unconfirmed": "Non confirmé",
+        "limited": "Limite de fréquence"
+      },
+      "errors": {
+        "invalid": "Saisissez un webhook WeLink standard valide et sélectionnez des événements si activé.",
+        "unavailable": "Stockage sécurisé local ou session active indisponible.",
+        "failed": "L’opération WeLink a échoué. Vérifiez les paramètres et la connexion.",
+        "unconfirmed": "La livraison n’a pas été confirmée. Vérifiez le groupe avant de réessayer.",
+        "limited": "Trop de requêtes. Réessayez plus tard."
+      }
+    },
     "title": "Boîte de réception",
     "description": "Choisissez les événements qui arrivent dans la boîte de réception de la barre latérale Travail. Un événement désactivé ne crée aucune notification, et le réactiver ne récupère pas celles manquées.",
     "categories": {

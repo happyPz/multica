@@ -1,3 +1,4 @@
+import type { WeLinkDesktopAPI } from "@multica/core/platform/welink-notification";
 import { ElectronAPI } from "@electron-toolkit/preload";
 import type { RuntimeConfigResult } from "../shared/runtime-config";
 import type { TaskWorkdirRequest, TaskFilesResult, TaskFilePreview, TaskFileAction, TaskFileActionResult, TaskFileSaveResult } from "@multica/core/vcs";
@@ -105,6 +106,7 @@ interface DesktopAPI {
   /** Hide macOS traffic lights for full-screen modals; restore when false. */
   setImmersiveMode: (immersive: boolean) => Promise<void>;
   /** Show a native OS notification for an inbox item or chat reply. */
+  weLink: WeLinkDesktopAPI;
   showNotification: (payload: {
     slug: string;
     itemId: string;

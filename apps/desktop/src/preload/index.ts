@@ -1,5 +1,6 @@
 import { contextBridge, ipcRenderer } from "electron";
 import { electronAPI } from "@electron-toolkit/preload";
+import type { WeLinkDesktopAPI, WeLinkScope, WeLinkSettingsInput, WeLinkNotice } from "@multica/core/platform/welink-notification";
 import type { RuntimeConfigResult } from "../shared/runtime-config";
 import type { TaskWorkdirRequest, TaskFilesResult, TaskFilePreview, TaskFileAction, TaskFileActionResult, TaskFileSaveResult } from "@multica/core/vcs";
 import type { FreezeBreadcrumb } from "../shared/freeze-breadcrumb";
@@ -284,6 +285,13 @@ const desktopAPI = {
    * selector or chat session are round-tripped on click. Main owns focus
    * gating and deduplication across windows.
    */
+  weLink: {
+    get: (scope: WeLinkScope) => ipcRenderer.invoke("welink:get", scope),
+    save: (scope: WeLinkScope, input: WeLinkSettingsInput) => ipcRenderer.invoke("welink:save", scope, input),
+    remove: (scope: WeLinkScope) => ipcRenderer.invoke("welink:remove", scope),
+    test: (scope: WeLinkScope) => ipcRenderer.invoke("welink:test", scope),
+    notify: (notice: WeLinkNotice) => ipcRenderer.send("welink:notify", notice),
+  } satisfies WeLinkDesktopAPI,
   showNotification: (payload: {
     slug: string;
     itemId: string;

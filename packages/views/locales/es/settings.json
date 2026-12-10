@@ -1031,6 +1031,49 @@
     }
   },
   "notifications": {
+    "welink": {
+      "title": "Notificaciones de WeLink",
+      "description": "Reenvía nuevas notificaciones de tu bandeja a un grupo WeLink mientras se ejecuta la aplicación de escritorio. Usa un grupo autorizado a ver este espacio.",
+      "enabled": "Activar reenvío",
+      "enabled_hint": "Independiente de los avisos del sistema. Guarda para aplicar.",
+      "webhook": "URL del webhook de WeLink",
+      "placeholder": "Pega la URL del webhook del robot",
+      "configured": "Guardada de forma segura (pega otra para reemplazarla)",
+      "secret_hint": "Cifrada solo en este dispositivo. Usa un robot WeLink del canal standard.",
+      "groups_title": "Reenviar estos eventos",
+      "groups": {
+        "action": "Requiere mi acción o revisión",
+        "assignments": "Asignaciones",
+        "failures": "Fallos de agentes o tareas",
+        "comments": "Comentarios y menciones",
+        "status": "Cambios de estado y finalización",
+        "other": "Otros eventos"
+      },
+      "body": "Incluir cuerpo del mensaje",
+      "body_hint": "Desactivado de forma predeterminada. Se envían títulos y enlaces; comprueba los permisos del grupo.",
+      "loading": "Cargando configuración local…",
+      "retry": "Reintentar",
+      "save": "Guardar configuración",
+      "test": "Enviar mensaje de prueba",
+      "remove": "Eliminar webhook",
+      "saved": "Configuración de WeLink guardada",
+      "removed": "Webhook de WeLink eliminado",
+      "test_success": "WeLink aceptó el mensaje de prueba",
+      "last": "Último envío: {{status}} · {{time}}",
+      "results": {
+        "sent": "Aceptado",
+        "failed": "Fallido",
+        "unconfirmed": "Sin confirmar",
+        "limited": "Límite de frecuencia"
+      },
+      "errors": {
+        "invalid": "Introduce un webhook WeLink standard válido y selecciona eventos si activas el reenvío.",
+        "unavailable": "Almacenamiento seguro local o sesión activa no disponible.",
+        "failed": "La operación de WeLink falló. Revisa la configuración y la conexión.",
+        "unconfirmed": "No se confirmó la entrega. Comprueba el grupo antes de reintentar.",
+        "limited": "Demasiadas solicitudes. Espera un momento."
+      }
+    },
     "title": "Bandeja de entrada",
     "description": "Elige qué eventos llegan a la bandeja de entrada de la barra lateral de Trabajo. Un evento desactivado no crea notificaciones, y al reactivarlo no se recuperan las que te perdiste.",
     "categories": {

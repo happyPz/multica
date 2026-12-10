@@ -50,6 +50,10 @@ export class AuthSessionCoordinator<T> {
     );
   }
 
+  isCurrentUser(window: T, userId: string): boolean {
+    return this.accountUserId === userId &&
+      (this.hasActiveMainSession(window) || this.isCurrentIssueSession(window));
+  }
   reportMain(window: T, userId: AuthSessionUserId): boolean {
     if (!this.mainUserIds.has(window)) return false;
     const becameLoggedOut = userId === null && this.accountUserId !== null;

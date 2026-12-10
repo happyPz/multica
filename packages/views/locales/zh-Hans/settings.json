@@ -1021,6 +1021,49 @@
     }
   },
   "notifications": {
+    "welink": {
+      "title": "WeLink 群机器人通知",
+      "description": "桌面客户端运行时，将你的新收件箱通知转发到 WeLink 群。请确认群成员有权查看此工作空间的信息。",
+      "enabled": "启用转发",
+      "enabled_hint": "独立于系统消息弹窗和窗口焦点，保存后生效。",
+      "webhook": "WeLink Webhook 地址",
+      "placeholder": "粘贴群机器人提供的 Webhook 地址",
+      "configured": "已加密保存（粘贴新地址可替换）",
+      "secret_hint": "仅在本机加密保存，不同步到工作空间。仅支持 standard 渠道的 WeLink 群机器人。",
+      "groups_title": "转发以下收件箱事件",
+      "groups": {
+        "action": "需要我处理 / 人工审核",
+        "assignments": "任务分配",
+        "failures": "Agent 或任务执行失败",
+        "comments": "评论与 @提及",
+        "status": "状态变更与完成",
+        "other": "其他收件箱消息"
+      },
+      "body": "包含消息正文",
+      "body_hint": "默认关闭。仍会发送标题和链接，请确认群内成员的访问权限。",
+      "loading": "正在加载本地配置...",
+      "retry": "重试",
+      "save": "保存配置",
+      "test": "发送测试消息",
+      "remove": "移除 Webhook",
+      "saved": "WeLink 配置已保存",
+      "removed": "已移除 WeLink Webhook",
+      "test_success": "WeLink 已接受测试消息",
+      "last": "最近一次发送：{{status}} · {{time}}",
+      "results": {
+        "sent": "已接受",
+        "failed": "失败",
+        "unconfirmed": "未确认",
+        "limited": "频率受限"
+      },
+      "errors": {
+        "invalid": "请输入有效的 standard WeLink Webhook，启用转发时至少选择一种事件。",
+        "unavailable": "本机安全存储或登录会话不可用。",
+        "failed": "WeLink 操作失败，请检查配置和网络。",
+        "unconfirmed": "暂时无法确认送达，请查看 WeLink 群后再重试。",
+        "limited": "请求过于频繁，请稍后重试。"
+      }
+    },
     "title": "收件箱",
     "description": "决定哪些动态会进入\"工作\"侧边栏的收件箱。关闭后不再产生这类通知，重新打开也找不回关闭期间的通知。",
     "categories": {
